@@ -656,6 +656,11 @@
       thEnded: '結束時間', thWinner: '勝隊', drawWord: '平手', csvBtn: 'CSV', exportAll: '⬇️ 匯出全部結果 CSV',
       saveCurrent: '💾 把目前這場存入資料庫', unsavedHint: '目前這場比賽已結束，但還沒存進資料庫（可能當時尚未登入）。',
       confirmDelResult: '確定刪除這筆比賽結果？', linkInfo: '賽程場次：{code}', csvAllFile: '比賽結果', csvSetScores: '各局比分',
+      err_invalid_credential: 'Email 或密碼錯誤', err_wrong_password: 'Email 或密碼錯誤', err_user_not_found: 'Email 或密碼錯誤',
+      err_invalid_email: 'Email 格式不正確', err_too_many_requests: '嘗試太多次，請稍後再試', err_network_request_failed: '網路連線失敗',
+      err_user_disabled: '這個帳號已被停用', err_operation_not_allowed: 'Firebase 尚未啟用「電子郵件/密碼」登入',
+      err_permission_denied: '這個帳號沒有權限（請確認 Firestore 規則裡有填這個 Email）', err_unavailable: '暫時連不上伺服器，恢復連線後會自動上傳',
+      dbs_userErr: '已登入：{email}，但讀取失敗：{err}',
       dbSec: '雲端資料庫（Firebase）', dbStatusL: '連線狀態', dbConfigL: '連線設定',
       dbConfigPh: '把 Firebase 網站上的 firebaseConfig 整段貼在這裡', dbConnect: '儲存並連線', dbForget: '中斷並清除設定',
       dbAccountL: '登入帳號', dbEmailPh: 'Email', dbPassPh: '密碼', dbLogin: '登入', dbLogout: '登出',
@@ -745,6 +750,11 @@
       thEnded: 'Ended', thWinner: 'Winner', drawWord: 'Draw', csvBtn: 'CSV', exportAll: '⬇️ Export all results (CSV)',
       saveCurrent: '💾 Save current match to database', unsavedHint: 'The current match is over but not saved to the database yet (perhaps you were signed out).',
       confirmDelResult: 'Delete this result?', linkInfo: 'Scheduled match: {code}', csvAllFile: 'Results', csvSetScores: 'Set scores',
+      err_invalid_credential: 'Wrong email or password', err_wrong_password: 'Wrong email or password', err_user_not_found: 'Wrong email or password',
+      err_invalid_email: 'Invalid email address', err_too_many_requests: 'Too many attempts. Please try again later', err_network_request_failed: 'Network error',
+      err_user_disabled: 'This account has been disabled', err_operation_not_allowed: 'Email/password sign-in is not enabled in Firebase',
+      err_permission_denied: 'This account has no permission (check that its email is listed in the Firestore rules)', err_unavailable: 'Server unreachable; changes upload when back online',
+      dbs_userErr: 'Signed in: {email}, but reading failed: {err}',
       dbSec: 'Cloud database (Firebase)', dbStatusL: 'Status', dbConfigL: 'Connection settings',
       dbConfigPh: 'Paste the whole firebaseConfig snippet from the Firebase console here', dbConnect: 'Save & connect', dbForget: 'Disconnect & clear',
       dbAccountL: 'Account', dbEmailPh: 'Email', dbPassPh: 'Password', dbLogin: 'Sign in', dbLogout: 'Sign out',
@@ -1314,6 +1324,7 @@
     };
     // 從賽程載入的比賽：隊名沒改就保留與賽程的連結
     const link = S.link && cfg.a.name === S.config.a.name && cfg.b.name === S.config.b.name ? S.link : null;
+    if (!link) releaseLink(null);
     commit(() => { S = newMatch(cfg); S.link = link; });
     applyBg();   // 隊伍顏色漸層需更新
   });
@@ -1398,7 +1409,7 @@
       DB.listeners.push(DB.fs.onSnapshot(DB.fs.collection(DB.db, name), (snap) => {
         DB[name] = snap.docs.map(d => ({ ...d.data(), id: d.id }));
         renderDb(); render();
-      }, (e) => { DB.err = e.message; renderDb(); }));
+      }, (e) => { DB.err = errText(e); renderDb(); }));
     }
   }
   async function dbDisconnect() {
@@ -1422,7 +1433,7 @@
       const auth = authM.getAuth(app);
       Object.assign(DB, { appM, authM, fs, app, db, auth, status: 'ready', err: '' });
       DB.authUnsub = authM.onAuthStateChanged(auth, (u) => {
-        DB.user = u || null;
+        DB.user = u || null; DB.err = '';
         if (u) dbListen(); else { dbStopListen(); DB.teams = []; DB.matches = []; DB.results = []; }
         renderDb(); render();
         if (u && S.phase === 'matchEnd' && !S.resultSaved) saveResult();
@@ -1434,7 +1445,12 @@
   }
 
   // 寫入：有離線快取，不等伺服器回覆，畫面會先更新
-  const dbFail = (e) => { console.error(e); alert(t('writeFail', { err: e.message || e })); };
+  // Firebase 錯誤代碼轉成看得懂的說明
+  const errText = (e) => {
+    const key = 'err_' + String(e?.code || '').replace(/^auth\//, '').replace(/-/g, '_');
+    return I18N[SYS.lang][key] ? t(key) : (e?.code || e?.message || String(e));
+  };
+  const dbFail = (e) => { console.error(e); alert(t('writeFail', { err: errText(e) })); };
   function dbSet(col, id, data, merge = false) {
     if (!dbReady()) { alert(t('dbNeed')); return false; }
     DB.fs.setDoc(DB.fs.doc(DB.db, col, id), data, merge ? { merge: true } : {}).catch(dbFail);
@@ -1467,11 +1483,11 @@
   // ---------- 畫面 ----------
   function renderDb() {
     if (isDisplay) return;
-    const st = DB.status === 'ready' && DB.user ? 'user' : DB.status;
+    const st = DB.status === 'ready' && DB.user ? (DB.err ? 'error' : 'user') : DB.status;
     const badge = $('dbBadge');
     badge.textContent = t('badge_' + st);
     badge.className = 'badge' + (st === 'user' ? ' ok' : st === 'off' ? '' : ' warn');
-    $('dbStatus').textContent = t('dbs_' + st, { err: DB.err, email: DB.user?.email || '' });
+    $('dbStatus').textContent = t(st === 'error' && DB.user ? 'dbs_userErr' : 'dbs_' + st, { err: DB.err, email: DB.user?.email || '' });
     $('dbLoginBox').hidden = !(DB.status === 'ready' && !DB.user);
     $('dbUserBox').hidden = !DB.user;
     $('dbUser').textContent = DB.user?.email || '';
@@ -1509,7 +1525,7 @@
       list.map(m => {
         const a = findTeam(m.teamA), b = findTeam(m.teamB);
         const r = m.resultId && DB.results.find(x => x.id === m.resultId);
-        const status = m.status || 'scheduled';
+        const status = ['scheduled', 'live', 'done'].includes(m.status) ? m.status : 'scheduled';
         const score = r ? ` <b>${r.setsWon?.a ?? 0} : ${r.setsWon?.b ?? 0}</b>` : '';
         const current = S.link?.matchId === m.id ? ' ◀' : '';
         return `<tr><td class="l">${esc(m.code || '')}</td><td class="l">${esc(fmtTime(m.time))}</td><td class="l">${esc(m.stage || '')}${m.venue ? ` <span class="hint">${esc(m.venue)}</span>` : ''}</td>
@@ -1645,6 +1661,13 @@
       if (editMatchId === m.id) resetMatchForm();
     } else if (b.dataset.act === 'loadMatch') loadMatch(m);
   };
+  // 離開原本載入的場次（換另一場或改成手動比賽）時，沒打完的場次改回「未開始」
+  function releaseLink(nextMatchId) {
+    const id = S.link?.matchId;
+    if (!id || id === nextMatchId || !dbReady()) return;
+    const old = DB.matches.find(x => x.id === id);
+    if (old && old.status === 'live') dbSet('matches', id, { status: 'scheduled' }, true);
+  }
   // 從賽程載入：帶入隊名、顏色、賽制（每局時間等沿用目前設定）
   function loadMatch(m) {
     const ta = findTeam(m.teamA), tb = findTeam(m.teamB);
@@ -1653,6 +1676,7 @@
     if (busy && !confirm(t('confirmLoad'))) return;
     if (m.status === 'done' && !confirm(t('confirmReplay'))) return;
     const cfg = { ...S.config, a: { name: teamLabel(ta), color: safeColor(ta.color) }, b: { name: teamLabel(tb), color: safeColor(tb.color) }, sets: m.sets || S.config.sets };
+    releaseLink(m.id);
     commit(() => { S = newMatch(cfg); S.link = { matchId: m.id, code: m.code || '', a: ta.id, b: tb.id }; });
     applyBg();
     dbSet('matches', m.id, { status: 'live' }, true);
@@ -1705,7 +1729,7 @@
     if (!email || !pass) return;
     $('dbLogin').disabled = true;
     try { await DB.authM.signInWithEmailAndPassword(DB.auth, email, pass); $('dbPass').value = ''; }
-    catch (e) { alert(t('loginFail', { err: e.code || e.message })); }
+    catch (e) { alert(t('loginFail', { err: errText(e) })); }
     $('dbLogin').disabled = false;
   };
   $('dbPass').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('dbLogin').click(); } };
