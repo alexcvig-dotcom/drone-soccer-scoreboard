@@ -144,6 +144,23 @@
   .dbtable td.act { white-space: nowrap; text-align: right; }
   .dbtable td.act button { padding: 4px 10px; font-size: 13px; margin-left: 4px; }
   .dbsub { margin: 14px 0 4px; font-size: 14px; letter-spacing: .06em; color: var(--neon); }
+  .dbhead { justify-content: space-between; margin-top: 14px; }
+  .dbhead .dbsub { margin: 0; }
+  .evfilter { font-size: 13px; color: var(--muted); }
+  .evfilter select { padding: 4px 8px; font-size: 13px; max-width: 240px; }
+  .imp-bar { justify-content: flex-end; margin-bottom: 10px; }
+  .imp-bar button { font-size: 13px; padding: 6px 12px; }
+  .imp { border: 1px solid var(--line2); border-radius: 12px; padding: 12px; margin-bottom: 14px; background: color-mix(in srgb, var(--panel2) 60%, transparent); }
+  .imp h3 { margin: 0 0 6px; font-size: 14px; letter-spacing: .06em; color: var(--neon); }
+  .imp textarea { font-family: var(--mono); font-size: 13px; white-space: pre; }
+  .imp .row { margin: 8px 0; }
+  .imp .imp-prev { max-height: 320px; overflow: auto; margin: 8px 0; }
+  .imp .imp-prev table { font-size: 13px; }
+  .imp .imp-prev td, .imp .imp-prev th { padding: 4px 6px; text-align: left; white-space: nowrap; }
+  .imp .imp-prev td.msg { white-space: normal; min-width: 180px; }
+  .imp tr.bad td { color: #ffb3c0; } .imp tr.bad td:first-child, .imp tr.bad td.msg { color: var(--warn); }
+  .imp .imp-sum { font-size: 13px; } .imp .imp-sum b { font-family: var(--mono); }
+  .imp .imp-err { color: var(--warn); font-size: 13px; }
   .status-done { color: var(--ok); } .status-live { color: var(--warn); }
   .hint.warn { color: var(--warn); }
   .form [hidden] { display: none !important; }
@@ -404,8 +421,11 @@
   <!-- 隊伍 Teams -->
   <div data-pane="teams" hidden>
     <p class="need" data-i18n="dbNeed"></p>
+    <div class="row imp-bar"><button type="button" class="impBtn" data-imp="teams" data-i18n="impTeams"></button><button type="button" class="tplBtn" data-imp="teams" data-i18n="impTpl"></button></div>
+    <div class="imp" id="imp-teams" hidden></div>
     <form id="teamForm" class="form">
       <h3 data-i18n="teamEdit"></h3>
+      <label data-i18n="tEvents"></label><input name="events" maxlength="200" list="eventList" data-i18n-ph="tEventsPh">
       <label data-i18n="tNameZh"></label><input name="nameZh" maxlength="30" required>
       <label data-i18n="tNameEn"></label><input name="nameEn" maxlength="30">
       <label data-i18n="tColor"></label><input name="color" type="color" value="#ff3b5c">
@@ -415,7 +435,7 @@
       <span></span>
       <div class="inline"><button class="primary" id="teamSave"></button><button type="button" id="teamClear" data-i18n="clearForm"></button></div>
     </form>
-    <div class="dbsub" data-i18n="teamList"></div>
+    <div class="row dbhead"><div class="dbsub" data-i18n="teamList"></div><label class="evfilter"><span data-i18n="evFilter"></span> <select id="teamEvFilter"></select></label></div>
     <div class="dbtable"><table id="teamTable"></table></div>
     <div class="row" style="justify-content:flex-end"><button type="button" class="dlgDone primary" data-i18n="done"></button></div>
   </div>
@@ -423,8 +443,11 @@
   <!-- 賽程 Schedule -->
   <div data-pane="schedule" hidden>
     <p class="need" data-i18n="dbNeed"></p>
+    <div class="row imp-bar"><button type="button" class="impBtn" data-imp="matches" data-i18n="impMatches"></button><button type="button" class="tplBtn" data-imp="matches" data-i18n="impTpl"></button></div>
+    <div class="imp" id="imp-matches" hidden></div>
     <form id="matchForm" class="form">
       <h3 data-i18n="schedEdit"></h3>
+      <label data-i18n="sEvent"></label><input name="event" maxlength="60" list="eventList">
       <label data-i18n="sCode"></label><input name="code" maxlength="20" data-i18n-ph="sCodePh">
       <label data-i18n="sTime"></label><input name="time" type="datetime-local">
       <label data-i18n="sVenue"></label><input name="venue" maxlength="40">
@@ -441,7 +464,8 @@
       <div class="inline"><button class="primary" id="matchSave"></button><button type="button" id="matchClear" data-i18n="clearForm"></button></div>
     </form>
     <datalist id="stageList"></datalist>
-    <div class="dbsub" data-i18n="schedList"></div>
+    <datalist id="eventList"></datalist>
+    <div class="row dbhead"><div class="dbsub" data-i18n="schedList"></div><label class="evfilter"><span data-i18n="evFilter"></span> <select id="matchEvFilter"></select></label></div>
     <div class="dbtable"><table id="matchTable"></table></div>
     <div class="row" style="justify-content:flex-end"><button type="button" class="dlgDone primary" data-i18n="done"></button></div>
   </div>
@@ -670,6 +694,21 @@
       badConfig: '看不懂這段設定，請確認有包含 apiKey、projectId、appId。', loginFail: '登入失敗：{err}', writeFail: '存入資料庫失敗：{err}',
       confirmForget: '確定中斷連線並清除這台電腦上的 Firebase 設定？（雲端上的資料不會被刪除）',
       importConfirm: '將匯入 {t} 支隊伍、{m} 場賽程、{r} 筆結果，相同編號的資料會被覆蓋。確定匯入？',
+      tEvents: '參加賽事', tEventsPh: '可填多個，用「、」分隔', sEvent: '賽事', thEvent: '賽事', evFilter: '依賽事篩選', evAll: '全部賽事',
+      impTeams: '📥 匯入隊伍', impMatches: '📥 匯入賽程', impTpl: '⬇️ 下載 CSV 範本',
+      impTitleTeams: '匯入隊伍', impTitleMatches: '匯入賽程',
+      impHelp: '從 Excel 或 Google 試算表選取儲存格複製後貼在下面，或選擇 CSV 檔。第一列可以放標題（中英文都可），沒有標題就照範本的欄位順序：{cols}',
+      impPh: '在這裡貼上…', impFile: '或選擇檔案：', impAutoTeam: '自動建立不存在的隊伍',
+      impGo: '✔ 匯入 {n} 筆', impCancel: '取消', impNone: '貼上資料後這裡會顯示預覽。',
+      impSum: '共 {total} 列：新增 <b>{add}</b>、更新 <b>{upd}</b>、錯誤 <b>{bad}</b>', impSumTeams: '，另外會自動建立 <b>{n}</b> 支隊伍',
+      impRow: '列', impStatus: '狀態', impMsg: '說明', imp_add: '✅ 新增', imp_upd: '🔄 更新', imp_bad: '⚠️ 錯誤',
+      impNoCol: '找不到「{col}」欄位，請確認標題列。', impDone: '已匯入 {n} 筆。',
+      impReq: '「{col}」不能空白', impDupRow: '和第 {n} 列重複', impNoTeam: '找不到隊伍「{name}」', impNewTeam: '會自動建立隊伍「{name}」',
+      impSame: '左右隊不能是同一隊', impBadSets: '賽制只能是 1、3、5', impBadTime: '看不懂日期時間「{v}」',
+      impBadColor: '看不懂顏色「{v}」，改用自動配色', impAmbig: '有多支隊伍叫「{name}」，請改用中文隊名',
+      tplTeams: '隊伍匯入範本', tplMatches: '賽程匯入範本', tplEvent: '2026 範例盃',
+      tplT1: ['飛鷹隊', 'Eagles', '紅', '範例國小', '王小明、李小華', ''], tplT2: ['雷霆隊', 'Thunder', '#2f8cff', '範例國中', '陳大文、林小美', '新隊伍'],
+      tplM1: ['A1', '2026/12/05 09:00', '主場', '預賽', '飛鷹隊', '雷霆隊', '3'], tplM2: ['A2', '2026/12/05 09:30', '主場', '預賽', '雷霆隊', '飛鷹隊', '1'],
       importBad: '這不是本系統的備份檔。', importDone: '匯入完成。', resultSaved: '✓ 結果已存入資料庫', backupFile: '計分資料庫備份',
     },
     en: {
@@ -764,6 +803,21 @@
       badConfig: 'Could not read these settings. Make sure they include apiKey, projectId and appId.', loginFail: 'Sign-in failed: {err}', writeFail: 'Database write failed: {err}',
       confirmForget: 'Disconnect and clear the Firebase settings on this computer? (Cloud data is not deleted.)',
       importConfirm: 'Import {t} team(s), {m} match(es) and {r} result(s)? Records with the same ID are overwritten.',
+      tEvents: 'Events', tEventsPh: 'Several allowed, separated by ; or ,', sEvent: 'Event', thEvent: 'Event', evFilter: 'Filter by event', evAll: 'All events',
+      impTeams: '📥 Import teams', impMatches: '📥 Import schedule', impTpl: '⬇️ CSV template',
+      impTitleTeams: 'Import teams', impTitleMatches: 'Import schedule',
+      impHelp: 'Copy cells from Excel or Google Sheets and paste them below, or choose a CSV file. The first row may be a header (Chinese or English); without one, columns are read in template order: {cols}',
+      impPh: 'Paste here…', impFile: 'Or choose a file:', impAutoTeam: 'Create teams that do not exist yet',
+      impGo: '✔ Import {n} row(s)', impCancel: 'Cancel', impNone: 'A preview appears here after you paste data.',
+      impSum: '{total} row(s): <b>{add}</b> new, <b>{upd}</b> update, <b>{bad}</b> error', impSumTeams: ', plus <b>{n}</b> new team(s)',
+      impRow: 'Row', impStatus: 'Status', impMsg: 'Notes', imp_add: '✅ New', imp_upd: '🔄 Update', imp_bad: '⚠️ Error',
+      impNoCol: 'Column "{col}" not found. Check the header row.', impDone: 'Imported {n} row(s).',
+      impReq: '"{col}" is required', impDupRow: 'Duplicate of row {n}', impNoTeam: 'Team "{name}" not found', impNewTeam: 'Team "{name}" will be created',
+      impSame: 'Left and right teams must be different', impBadSets: 'Format must be 1, 3 or 5', impBadTime: 'Cannot read date/time "{v}"',
+      impBadColor: 'Cannot read color "{v}"; using an automatic color', impAmbig: 'Several teams are named "{name}"; use the Chinese name',
+      tplTeams: 'TeamImportTemplate', tplMatches: 'ScheduleImportTemplate', tplEvent: '2026 Sample Cup',
+      tplT1: ['飛鷹隊', 'Eagles', 'red', 'Sample Elementary', 'Ming Wang; Hua Lee', ''], tplT2: ['雷霆隊', 'Thunder', '#2f8cff', 'Sample Junior High', 'David Chen; May Lin', 'New team'],
+      tplM1: ['A1', '2026/12/05 09:00', 'Main field', 'Group', 'Eagles', 'Thunder', '3'], tplM2: ['A2', '2026/12/05 09:30', 'Main field', 'Group', 'Thunder', 'Eagles', '1'],
       importBad: 'This is not a backup file from this scoreboard.', importDone: 'Import complete.', resultSaved: '✓ Result saved', backupFile: 'ScoreboardBackup',
     },
   };
@@ -1307,6 +1361,9 @@
     f.timeouts.value = c.timeouts; f.timeoutSeconds.value = c.timeoutSeconds;
     f.tieRule.value = c.tieRule;
     fillSysForm();
+    // 新增表單的賽事欄位預設帶目前賽事
+    if (!editMatchId && !$('matchForm').event.value) $('matchForm').event.value = matchEvFilter || SYS.eventName || '';
+    if (!editTeamId && !$('teamForm').events.value) $('teamForm').events.value = teamEvFilter || SYS.eventName || '';
     renderDb();
     showTab(activeTab);
     dlg.returnValue = '';
@@ -1477,6 +1534,26 @@
     const a = findTeam(m.teamA), b = findTeam(m.teamB);
     return [m.code, `${a ? teamLabel(a) : '?'} vs ${b ? teamLabel(b) : '?'}`].filter(Boolean).join(' ');
   };
+  // 賽事：場次一個 event，隊伍可參加多個 events（空白＝不限）
+  const splitList = (v) => String(v || '').split(/[\n,，、;；]+/).map(x => x.trim()).filter(Boolean);
+  const sameText = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  const teamInEvent = (tm, ev) => !ev || !(tm.events || []).length || (tm.events || []).some(x => sameText(x, ev));
+  function allEvents() {
+    const set = new Map();
+    const add = (v) => { v = String(v || '').trim(); if (v && !set.has(v.toLowerCase())) set.set(v.toLowerCase(), v); };
+    add(SYS.eventName);
+    DB.matches.forEach(m => add(m.event));
+    DB.teams.forEach(tm => (tm.events || []).forEach(add));
+    return [...set.values()].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+  }
+  let teamEvFilter = '', matchEvFilter = '';
+  function fillEvFilter(id, cur) {
+    const evs = allEvents();
+    if (cur && !evs.some(v => sameText(v, cur))) cur = '';
+    $(id).innerHTML = `<option value="">${esc(t('evAll'))}</option>` + evs.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+    $(id).value = cur;
+    return cur;
+  }
   const dot = (c) => `<span class="dot" style="background:${safeColor(c)}"></span>`;
   const actBtn = (act, id, label, cls = '') => `<button type="button" class="${cls}" data-act="${act}" data-id="${esc(id)}">${esc(label)}</button>`;
 
@@ -1495,40 +1572,52 @@
     const ok = dbReady();
     document.querySelectorAll('[data-pane] .need').forEach(el => { el.hidden = ok; });
     for (const id of ['teamForm', 'matchForm']) $(id).querySelectorAll('input, select, textarea, button').forEach(el => { el.disabled = !ok; });
+    document.querySelectorAll('.impBtn, .imp button, .imp input, .imp textarea').forEach(el => { el.disabled = !ok; });
     $('dbExport').disabled = $('dbImportBtn').disabled = $('resExportAll').disabled = !ok;
     $('unsavedBox').hidden = !(S.phase === 'matchEnd' && !S.resultSaved);
     $('resSaveCurrent').disabled = !ok;
     renderTeams(); renderMatches(); renderResults();
+    if (typeof refreshImport === 'function') { refreshImport('teams'); refreshImport('matches'); }
   }
 
   let editTeamId = null, editMatchId = null;
   function renderTeams() {
     $('teamSave').textContent = t(editTeamId ? 'saveEdit' : 'addTeam');
-    const list = DB.teams.slice().sort(byName);
+    $('eventList').innerHTML = allEvents().map(v => `<option value="${esc(v)}">`).join('');
+    teamEvFilter = fillEvFilter('teamEvFilter', teamEvFilter);
+    const list = DB.teams.filter(tm => teamInEvent(tm, teamEvFilter)).sort(byName);
     $('teamTable').innerHTML = !list.length ? `<tr><td class="hint">${esc(t('noTeams'))}</td></tr>` :
-      `<tr><th class="l">${esc(t('thTeam'))}</th><th class="l">${esc(t('thOrg'))}</th><th class="l">${esc(t('thMembers'))}</th><th></th></tr>` +
+      `<tr><th class="l">${esc(t('thTeam'))}</th><th class="l">${esc(t('thEvent'))}</th><th class="l">${esc(t('thOrg'))}</th><th class="l">${esc(t('thMembers'))}</th><th></th></tr>` +
       list.map(tm => `<tr><td class="l">${dot(tm.color)}${esc(tm.nameZh || '')}${tm.nameEn ? ` <span class="hint">${esc(tm.nameEn)}</span>` : ''}</td>
-        <td class="l">${esc(tm.org || '')}</td><td class="l hint">${esc((tm.members || []).join('、'))}</td>
+        <td class="l hint">${esc((tm.events || []).join('、'))}</td><td class="l">${esc(tm.org || '')}</td><td class="l hint">${esc((tm.members || []).join('、'))}</td>
         <td class="act">${actBtn('editTeam', tm.id, t('edit'))}${actBtn('delTeam', tm.id, t('del'), 'danger')}</td></tr>`).join('');
   }
   function renderMatches() {
     $('matchSave').textContent = t(editMatchId ? 'saveEdit' : 'addMatch');
     // 隊伍下拉選單（保留目前選擇）
-    const opts = `<option value="">${esc(t('pickTeam'))}</option>` + DB.teams.slice().sort(byName).map(tm => `<option value="${esc(tm.id)}">${esc(teamLabel(tm))}</option>`).join('');
-    for (const k of ['teamA', 'teamB']) { const sel = $('matchForm')[k], v = sel.value; sel.innerHTML = opts; sel.value = v; }
+    // 只列出這個賽事的隊伍（隊伍沒填賽事就都列出），已選的隊伍一定保留
+    const mf = $('matchForm'), fev = mf.event.value.trim();
+    const em = editMatchId && DB.matches.find(x => x.id === editMatchId);
+    for (const k of ['teamA', 'teamB']) {
+      const sel = mf[k], v = sel.value, keep = [v, em?.teamA, em?.teamB];
+      sel.innerHTML = `<option value="">${esc(t('pickTeam'))}</option>` + DB.teams.filter(tm => keep.includes(tm.id) || teamInEvent(tm, fev)).sort(byName)
+        .map(tm => `<option value="${esc(tm.id)}">${esc(teamLabel(tm))}</option>`).join('');
+      sel.value = v;
+    }
     const stages = new Set(t('stagesDefault').split(','));
     DB.matches.forEach(m => m.stage && stages.add(m.stage));
     $('stageList').innerHTML = [...stages].map(v => `<option value="${esc(v)}">`).join('');
-    const list = sortedMatches();
+    matchEvFilter = fillEvFilter('matchEvFilter', matchEvFilter);
+    const list = sortedMatches().filter(m => !matchEvFilter || sameText(m.event, matchEvFilter));
     $('matchTable').innerHTML = !list.length ? `<tr><td class="hint">${esc(t('noMatches'))}</td></tr>` :
-      `<tr><th class="l">${esc(t('thCode'))}</th><th class="l">${esc(t('thTime'))}</th><th class="l">${esc(t('thStage'))}</th><th class="l">${esc(t('thMatch'))}</th><th>${esc(t('sFormat'))}</th><th>${esc(t('thStatus'))}</th><th></th></tr>` +
+      `<tr><th class="l">${esc(t('thEvent'))}</th><th class="l">${esc(t('thCode'))}</th><th class="l">${esc(t('thTime'))}</th><th class="l">${esc(t('thStage'))}</th><th class="l">${esc(t('thMatch'))}</th><th>${esc(t('sFormat'))}</th><th>${esc(t('thStatus'))}</th><th></th></tr>` +
       list.map(m => {
         const a = findTeam(m.teamA), b = findTeam(m.teamB);
         const r = m.resultId && DB.results.find(x => x.id === m.resultId);
         const status = ['scheduled', 'live', 'done'].includes(m.status) ? m.status : 'scheduled';
         const score = r ? ` <b>${r.setsWon?.a ?? 0} : ${r.setsWon?.b ?? 0}</b>` : '';
         const current = S.link?.matchId === m.id ? ' ◀' : '';
-        return `<tr><td class="l">${esc(m.code || '')}</td><td class="l">${esc(fmtTime(m.time))}</td><td class="l">${esc(m.stage || '')}${m.venue ? ` <span class="hint">${esc(m.venue)}</span>` : ''}</td>
+        return `<tr><td class="l hint">${esc(m.event || '')}</td><td class="l">${esc(m.code || '')}</td><td class="l">${esc(fmtTime(m.time))}</td><td class="l">${esc(m.stage || '')}${m.venue ? ` <span class="hint">${esc(m.venue)}</span>` : ''}</td>
           <td class="l">${a ? dot(a.color) + esc(teamLabel(a)) : '?'} vs ${b ? dot(b.color) + esc(teamLabel(b)) : '?'}${score}</td>
           <td>${esc(t('sets' + (m.sets || 3)))}</td><td class="status-${status}">${esc(t('st_' + status))}${current}</td>
           <td class="act">${actBtn('loadMatch', m.id, t('load'), 'primary')}${actBtn('editMatch', m.id, t('edit'))}${actBtn('delMatch', m.id, t('del'), 'danger')}</td></tr>`;
@@ -1599,12 +1688,12 @@
   }
 
   // ---------- 隊伍 ----------
-  function resetTeamForm() { editTeamId = null; $('teamForm').reset(); renderTeams(); }
+  function resetTeamForm() { editTeamId = null; const f = $('teamForm'); f.reset(); f.events.value = teamEvFilter || SYS.eventName || ''; renderTeams(); }
   $('teamForm').onsubmit = (e) => {
     e.preventDefault();
     const f = e.target;
     const data = {
-      nameZh: f.nameZh.value.trim(), nameEn: f.nameEn.value.trim(), color: f.color.value,
+      nameZh: f.nameZh.value.trim(), nameEn: f.nameEn.value.trim(), color: f.color.value, events: splitList(f.events.value),
       org: f.org.value.trim(), note: f.note.value.trim(),
       members: f.members.value.split(/[\n,，、]+/).map(v => v.trim()).filter(Boolean),
       updatedAt: Date.now(),
@@ -1622,6 +1711,7 @@
       editTeamId = tm.id;
       f.nameZh.value = tm.nameZh || ''; f.nameEn.value = tm.nameEn || ''; f.color.value = safeColor(tm.color || '#ff3b5c');
       f.org.value = tm.org || ''; f.note.value = tm.note || ''; f.members.value = (tm.members || []).join('\n');
+      f.events.value = (tm.events || []).join('、');
       renderTeams(); f.nameZh.focus();
     } else if (b.dataset.act === 'delTeam') {
       const n = DB.matches.filter(m => m.teamA === tm.id || m.teamB === tm.id).length;
@@ -1632,13 +1722,16 @@
   };
 
   // ---------- 賽程 ----------
-  function resetMatchForm() { editMatchId = null; const f = $('matchForm'); f.reset(); f.sets.value = S.config.sets; renderMatches(); }
+  function resetMatchForm() { editMatchId = null; const f = $('matchForm'); f.reset(); f.sets.value = S.config.sets; f.event.value = matchEvFilter || SYS.eventName || ''; renderMatches(); }
+  $('matchForm').event.addEventListener('input', renderMatches);
+  $('teamEvFilter').onchange = (e) => { teamEvFilter = e.target.value; if (!editTeamId) resetTeamForm(); else renderTeams(); };
+  $('matchEvFilter').onchange = (e) => { matchEvFilter = e.target.value; if (!editMatchId) resetMatchForm(); else renderMatches(); };
   $('matchForm').onsubmit = (e) => {
     e.preventDefault();
     const f = e.target;
     if (f.teamA.value === f.teamB.value) { alert(t('sameTeam')); return; }
     const data = {
-      code: f.code.value.trim(), time: f.time.value, venue: f.venue.value.trim(), stage: f.stage.value.trim(),
+      event: f.event.value.trim(), code: f.code.value.trim(), time: f.time.value, venue: f.venue.value.trim(), stage: f.stage.value.trim(),
       teamA: f.teamA.value, teamB: f.teamB.value, sets: +f.sets.value, updatedAt: Date.now(),
     };
     if (!editMatchId) Object.assign(data, { status: 'scheduled', createdAt: Date.now() });
@@ -1651,6 +1744,7 @@
     if (b.dataset.act === 'editMatch') {
       const f = $('matchForm');
       editMatchId = m.id;
+      f.event.value = m.event || '';
       renderMatches();
       f.code.value = m.code || ''; f.time.value = m.time || ''; f.venue.value = m.venue || ''; f.stage.value = m.stage || '';
       f.teamA.value = m.teamA || ''; f.teamB.value = m.teamB || ''; f.sets.value = m.sets || 3;
@@ -1679,6 +1773,8 @@
     releaseLink(m.id);
     commit(() => { S = newMatch(cfg); S.link = { matchId: m.id, code: m.code || '', a: ta.id, b: tb.id }; });
     applyBg();
+    // 投影畫面與存檔的賽事名稱跟著這場的賽事
+    if (m.event && m.event !== SYS.eventName) { SYS.eventName = m.event; saveSys(); }
     dbSet('matches', m.id, { status: 'live' }, true);
     dlg.close('');
   }
@@ -1709,6 +1805,314 @@
     standings().forEach((v, i) => lines.push([i + 1, v.name, v.p, v.w, v.d, v.l, v.sf, v.sa, v.gf, v.ga, v.gf - v.ga]));
     download(`${clean(SYS.eventName || t('csvFile'))}_${t('csvAllFile')}_${ymdOf(Date.now())}.csv`, toCSV(lines), 'text/csv;charset=utf-8');
   };
+
+  // ---------- 匯入隊伍與賽程（貼上或 CSV） ----------
+  const tr = (k) => I18N[SYS.lang][k] ?? I18N.zh[k];
+  // 欄位：key、介面標籤、可辨識的標題寫法（比對時去掉空白與括號、不分大小寫）
+  const IMP = {
+    teams: {
+      title: 'impTitleTeams', tpl: 'tplTeams', required: ['nameZh'],
+      cols: [
+        ['event', 'tEvents', '賽事 賽事名稱 參加賽事 event events eventname competition tournament'],
+        ['nameZh', 'tNameZh', '隊名 隊名中文 中文隊名 隊伍 隊伍名稱 隊伍中文 team teamname name namezh chinesename teamnamechinese'],
+        ['nameEn', 'tNameEn', '隊名英文 英文隊名 英文名稱 隊伍英文 nameen englishname teamnameenglish'],
+        ['color', 'tColor', '代表色 顏色 隊色 color colour'],
+        ['org', 'tOrg', '單位 學校 單位學校 學校單位 organization org school club organizationschool'],
+        ['members', 'tMembers', '隊員 隊員名單 成員 選手 members member players'],
+        ['note', 'tNote', '備註 說明 note notes remark remarks'],
+      ],
+    },
+    matches: {
+      title: 'impTitleMatches', tpl: 'tplMatches', required: ['teamA', 'teamB'],
+      cols: [
+        ['event', 'sEvent', '賽事 賽事名稱 event eventname competition tournament'],
+        ['code', 'sCode', '場次 場次編號 編號 場號 no matchno matchnumber code match number'],
+        ['time', 'sTime', '日期時間 比賽時間 開始時間 datetime dateandtime starttime'],
+        ['venue', 'sVenue', '場地 地點 球場 venue field court location'],
+        ['stage', 'sStage', '階段 組別 輪次 stage round group'],
+        ['teamA', 'sTeamA', '左隊 紅隊 隊伍a a隊 主隊 隊伍1 leftteam left teama red redteam home team1'],
+        ['teamB', 'sTeamB', '右隊 藍隊 隊伍b b隊 客隊 隊伍2 rightteam right teamb blue blueteam away team2'],
+        ['sets', 'sFormat', '賽制 局數 format sets bestof bo'],
+      ],
+      // 日期與時間分成兩欄時也認得
+      extra: [['date', '日期 date day'], ['clock', '時間 時刻 time clock']],
+    },
+  };
+  const normHead = (v) => String(v || '').toLowerCase().replace(/[\s()（）\[\]【】／/\\_\-.:：*＊#＃]/g, '');
+  const aliasMap = (kind) => {
+    const m = new Map();
+    for (const [key, , words] of [...IMP[kind].cols, ...(IMP[kind].extra || []).map(([k, w]) => [k, '', w])]) words.split(' ').forEach(w => m.set(normHead(w), key));
+    return m;
+  };
+
+  // 文字解碼：先試 UTF-8，不是就當 Big5（台灣版 Excel 存的 CSV）
+  async function readTextFile(file) {
+    const buf = await file.arrayBuffer();
+    let text;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch { try { text = new TextDecoder('big5').decode(buf); } catch { text = new TextDecoder().decode(buf); } }
+    return text.replace(/^﻿/, '');
+  }
+  // 解析 CSV／Tab 分隔文字，支援引號、引號內換行
+  function parseTable(text) {
+    text = String(text || '').replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+    const first = text.split('\n').find(l => l.trim()) || '';
+    const count = (ch) => first.split(ch).length - 1;
+    const sep = count('\t') ? '\t' : count(';') > count(',') ? ';' : ',';
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += c;
+      } else if (c === '"' && cell.trim() === '') { q = true; cell = ''; }
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    row.push(cell); rows.push(row);
+    return rows.map(r => r.map(v => v.trim())).filter(r => r.some(Boolean));
+  }
+
+  // 顏色：#hex 或顏色名稱
+  const COLOR_NAMES = {
+    '紅': '#ff3b5c', red: '#ff3b5c', '藍': '#2f8cff', blue: '#2f8cff', '綠': '#22c55e', green: '#22c55e',
+    '黃': '#facc15', yellow: '#facc15', '橙': '#fb923c', '橘': '#fb923c', orange: '#fb923c', '紫': '#a855f7', purple: '#a855f7',
+    '粉': '#ec4899', '粉紅': '#ec4899', pink: '#ec4899', '黑': '#1f2937', black: '#1f2937', '白': '#f8fafc', white: '#f8fafc',
+    '灰': '#9ca3af', gray: '#9ca3af', grey: '#9ca3af', '青': '#06b6d4', cyan: '#06b6d4', '金': '#eab308', gold: '#eab308',
+    '銀': '#cbd5e1', silver: '#cbd5e1', '棕': '#a16207', '咖啡': '#a16207', brown: '#a16207', '天藍': '#38bdf8', skyblue: '#38bdf8',
+    '深藍': '#1e40af', navy: '#1e40af', '桃紅': '#db2777', '淺綠': '#86efac', lime: '#84cc16',
+  };
+  const AUTO_COLORS = ['#ff3b5c', '#2f8cff', '#22c55e', '#facc15', '#a855f7', '#fb923c', '#06b6d4', '#ec4899', '#84cc16', '#f43f5e', '#6366f1', '#14b8a6'];
+  function parseColor(v) {
+    v = String(v || '').trim();
+    if (!v) return null;
+    const h = v.replace(/^#/, '');
+    if (/^[0-9a-f]{6}$/i.test(h)) return '#' + h.toLowerCase();
+    if (/^[0-9a-f]{3}$/i.test(h)) return '#' + h.toLowerCase().split('').map(c => c + c).join('');
+    const k = v.toLowerCase().replace(/\s/g, '').replace(/色$/, '');
+    return COLOR_NAMES[k] || false;
+  }
+  function autoColor(used) {
+    const c = AUTO_COLORS.find(x => !used.has(x)) || AUTO_COLORS[used.size % AUTO_COLORS.length];
+    used.add(c); return c;
+  }
+  // 日期時間 → datetime-local 格式（YYYY-MM-DDTHH:MM）；空白回傳 ''，看不懂回傳 null
+  function parseDateTime(v) {
+    v = String(v || '').trim();
+    if (!v) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    let s = v.replace(/[年月]/g, '/').replace(/日/g, ' ').replace(/[Tt]/, ' ').replace(/\s+/g, ' ').trim();
+    let pm = null;
+    s = s.replace(/(上午|早上|AM|am|a\.m\.)/, () => { pm = false; return ' '; }).replace(/(下午|晚上|PM|pm|p\.m\.)/, () => { pm = true; return ' '; }).replace(/\s+/g, ' ').trim();
+    let y, mo, d, hh = 0, mm = 0, m;
+    if ((m = s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})(?:\s+(\d{1,2})[:：](\d{2})(?:[:：]\d{2})?)?$/))) [, y, mo, d, hh = 0, mm = 0] = m;
+    else if ((m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:\s+(\d{1,2})[:：](\d{2})(?:[:：]\d{2})?)?$/))) { y = new Date().getFullYear(); [, mo, d, hh = 0, mm = 0] = m; }
+    else return null;
+    hh = +hh; mm = +mm;
+    if (pm === true && hh < 12) hh += 12;
+    if (pm === false && hh === 12) hh = 0;
+    const dt = new Date(+y, +mo - 1, +d, hh, mm);
+    if (isNaN(dt) || dt.getMonth() !== +mo - 1 || hh > 23 || mm > 59) return null;
+    return `${y}-${pad(mo)}-${pad(d)}T${pad(hh)}:${pad(mm)}`;
+  }
+  // 賽制：3、BO3、3局、三戰兩勝… 取第一個數字
+  function parseSets(v) {
+    v = String(v || '').trim();
+    if (!v) return S.config.sets;
+    const d = v.match(/\d+/), c = v.match(/[一二三四五六七八九]/);
+    const n = d ? +d[0] : c ? '一二三四五六七八九'.indexOf(c[0]) + 1 : NaN;
+    return [1, 3, 5].includes(n) ? n : null;
+  }
+
+  // 把貼上的文字轉成預覽：每列 { n, st: add|upd|bad, cells, msgs, apply }
+  function analyze(kind, text, opts = {}) {
+    const def = IMP[kind];
+    const rows = parseTable(text);
+    if (!rows.length) return { rows: [] };
+    const amap = aliasMap(kind);
+    const headKeys = rows[0].map(v => amap.get(normHead(v)) || null);
+    const hasHead = headKeys.filter(Boolean).length >= Math.min(2, rows[0].length);
+    let keys;
+    if (hasHead) {
+      keys = headKeys;
+      // 只有「時間」一欄時當作日期時間
+      if (!keys.includes('time') && keys.includes('clock') && !keys.includes('date')) keys = keys.map(k => k === 'clock' ? 'time' : k);
+      for (const r of def.required) if (!keys.includes(r)) return { rows: [], err: t('impNoCol', { col: t(def.cols.find(c => c[0] === r)[1]) }) };
+    } else if (kind === 'teams' && rows.every(r => r.length === 1)) keys = ['nameZh'];   // 只貼一欄隊名
+    else keys = def.cols.map(c => c[0]);
+    const body = (hasHead ? rows.slice(1) : rows).map((r, i) => {
+      const o = {}; keys.forEach((k, j) => { if (k && r[j] != null && o[k] == null) o[k] = r[j]; });
+      return { n: i + (hasHead ? 2 : 1), raw: o };
+    });
+    return { rows: kind === 'teams' ? analyzeTeams(body) : analyzeMatches(body, opts), hasHead };
+  }
+  function analyzeTeams(body) {
+    const used = new Set(DB.teams.map(tm => tm.color));
+    body.forEach(({ raw }) => { const c = parseColor(raw.color); if (c) used.add(c); });   // 自動配色避開這批已指定的顏色
+    const seen = new Map();
+    return body.map(({ n, raw }) => {
+      const msgs = [];
+      const nameZh = (raw.nameZh || '').trim();
+      const cells = { event: raw.event, nameZh, nameEn: raw.nameEn, color: raw.color, org: raw.org, members: raw.members, note: raw.note };
+      if (!nameZh) return { n, st: 'bad', cells, msgs: [t('impReq', { col: t('tNameZh') })] };
+      const dup = seen.get(nameZh.toLowerCase());
+      if (dup) return { n, st: 'bad', cells, msgs: [t('impDupRow', { n: dup })] };
+      seen.set(nameZh.toLowerCase(), n);
+      const ex = DB.teams.find(tm => sameText(tm.nameZh, nameZh));
+      let color = parseColor(raw.color);
+      if (color === false) { msgs.push(t('impBadColor', { v: raw.color })); color = null; }
+      const data = { nameZh, updatedAt: Date.now() };
+      const evs = splitList(raw.event);
+      if (ex) {
+        // 只覆蓋有填的欄位；賽事累加不刪除
+        if (evs.length) data.events = [...new Set([...(ex.events || []), ...evs])];
+        if (raw.nameEn) data.nameEn = raw.nameEn.trim();
+        if (color) data.color = color;
+        if (raw.org) data.org = raw.org.trim();
+        if (raw.note) data.note = raw.note.trim();
+        if (raw.members) data.members = splitList(raw.members);
+        return { n, st: 'upd', cells, msgs, id: ex.id, data };
+      }
+      Object.assign(data, { events: evs, nameEn: (raw.nameEn || '').trim(), color: color || autoColor(used), org: (raw.org || '').trim(),
+        note: (raw.note || '').trim(), members: splitList(raw.members), createdAt: Date.now() });
+      if (!color) cells.color = data.color;
+      return { n, st: 'add', cells, msgs, id: newId(), data };
+    });
+  }
+  function analyzeMatches(body, { autoTeam }) {
+    const used = new Set(DB.teams.map(tm => tm.color));
+    const created = new Map();   // 這次要自動建立的隊伍：小寫名稱 → { id, data }
+    const seen = new Map();
+    const findByName = (name) => {
+      const zh = DB.teams.filter(tm => sameText(tm.nameZh, name));
+      if (zh.length) return zh[0];
+      const en = DB.teams.filter(tm => sameText(tm.nameEn, name));
+      if (en.length > 1) return 'ambig';
+      return en[0] || null;
+    };
+    const rows = body.map(({ n, raw }) => {
+      const msgs = [];
+      const event = (raw.event || '').trim() || SYS.eventName || '';
+      const timeRaw = raw.time || [raw.date, raw.clock].filter(Boolean).join(' ');
+      const cells = { event, code: raw.code, time: timeRaw, venue: raw.venue, stage: raw.stage, teamA: raw.teamA, teamB: raw.teamB, sets: raw.sets };
+      const bad = [];
+      const ids = {};
+      for (const [k, col] of [['teamA', 'sTeamA'], ['teamB', 'sTeamB']]) {
+        const name = (raw[k] || '').trim();
+        if (!name) { bad.push(t('impReq', { col: t(col) })); continue; }
+        const tm = findByName(name);
+        if (tm === 'ambig') { bad.push(t('impAmbig', { name })); continue; }
+        if (tm) { ids[k] = tm.id; continue; }
+        if (!autoTeam) { bad.push(t('impNoTeam', { name })); continue; }
+        const key = name.toLowerCase();
+        if (!created.has(key)) created.set(key, { id: newId(), data: { nameZh: name, nameEn: '', color: autoColor(used), org: '', note: '', members: [], events: event ? [event] : [], createdAt: Date.now(), updatedAt: Date.now() } });
+        const c = created.get(key);
+        if (event && !c.data.events.some(x => sameText(x, event))) c.data.events.push(event);
+        ids[k] = c.id; msgs.push(t('impNewTeam', { name }));
+      }
+      if (ids.teamA && ids.teamA === ids.teamB) bad.push(t('impSame'));
+      const time = parseDateTime(timeRaw);
+      if (time === null) bad.push(t('impBadTime', { v: timeRaw }));
+      const sets = parseSets(raw.sets);
+      if (sets === null) bad.push(t('impBadSets'));
+      const code = (raw.code || '').trim();
+      if (!bad.length && code) {
+        const key = event.toLowerCase() + '\u0000' + code.toLowerCase();
+        if (seen.has(key)) bad.push(t('impDupRow', { n: seen.get(key) })); else seen.set(key, n);
+      }
+      if (bad.length) return { n, st: 'bad', cells, msgs: bad, teamNames: [] };
+      const ex = code && DB.matches.find(m => sameText(m.code, code) && sameText(m.event || '', event));
+      const data = { event, code, teamA: ids.teamA, teamB: ids.teamB, sets, updatedAt: Date.now() };
+      if (time) data.time = time;
+      for (const k of ['venue', 'stage']) if (raw[k]) data[k] = raw[k].trim();
+      if (ex) return { n, st: 'upd', cells, msgs, id: ex.id, data, teamNames: [raw.teamA, raw.teamB] };
+      Object.assign(data, { time: time || '', venue: data.venue || '', stage: data.stage || '', status: 'scheduled', createdAt: Date.now() });
+      return { n, st: 'add', cells, msgs, id: newId(), data, teamNames: [raw.teamA, raw.teamB] };
+    });
+    // 只建立有效場次會用到的隊伍
+    const need = new Set(rows.filter(r => r.st !== 'bad').flatMap(r => [r.data.teamA, r.data.teamB]));
+    rows.newTeams = [...created.values()].filter(c => need.has(c.id));
+    return rows;
+  }
+
+  const impState = { teams: null, matches: null };
+  function buildImporter(kind) {
+    const box = $('imp-' + kind), def = IMP[kind];
+    box.innerHTML = `<h3>${esc(t(def.title))}</h3>
+      <p class="hint">${esc(t('impHelp', { cols: def.cols.map(c => t(c[1]) + (def.required.includes(c[0]) ? '*' : '')).join('、') }))}</p>
+      <textarea rows="6" spellcheck="false" class="imp-text" placeholder="${esc(t('impPh'))}"></textarea>
+      <div class="row"><span class="hint">${esc(t('impFile'))}</span><input type="file" class="imp-file" accept=".csv,.tsv,.txt,text/csv,text/plain">
+        ${kind === 'matches' ? `<label class="check hint"><input type="checkbox" class="imp-auto"> ${esc(t('impAutoTeam'))}</label>` : ''}</div>
+      <div class="imp-out"></div>
+      <div class="row" style="justify-content:flex-end"><button type="button" class="imp-cancel">${esc(t('impCancel'))}</button><button type="button" class="imp-go primary"></button></div>`;
+    const q = (c) => box.querySelector(c);
+    let timer;
+    q('.imp-text').oninput = () => { clearTimeout(timer); timer = setTimeout(() => refreshImport(kind), 200); };
+    q('.imp-file').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      q('.imp-text').value = await readTextFile(f);
+      e.target.value = '';
+      refreshImport(kind);
+    };
+    if (q('.imp-auto')) q('.imp-auto').onchange = () => refreshImport(kind);
+    box.dataset.lang = SYS.lang;
+    q('.imp-cancel').onclick = () => { box.hidden = true; impState[kind] = null; };
+    q('.imp-go').onclick = () => runImport(kind);
+    refreshImport(kind);
+  }
+  function refreshImport(kind) {
+    const box = $('imp-' + kind), q = (c) => box.querySelector(c);
+    if (box.hidden || !q('.imp-text')) return;
+    const def = IMP[kind];
+    // 切換語言時重建（保留已貼上的內容）
+    if (box.dataset.lang !== SYS.lang) { const keep = q('.imp-text').value, auto = q('.imp-auto')?.checked; buildImporter(kind); q('.imp-text').value = keep; if (q('.imp-auto')) q('.imp-auto').checked = !!auto; }
+    const res = analyze(kind, q('.imp-text').value, { autoTeam: !!q('.imp-auto')?.checked });
+    impState[kind] = res;
+    const ok = res.rows.filter(r => r.st !== 'bad');
+    q('.imp-go').textContent = t('impGo', { n: ok.length });
+    q('.imp-go').disabled = !ok.length || !dbReady();
+    if (res.err) { q('.imp-out').innerHTML = `<p class="imp-err">${esc(res.err)}</p>`; return; }
+    if (!res.rows.length) { q('.imp-out').innerHTML = `<p class="hint">${esc(t('impNone'))}</p>`; return; }
+    const cnt = (st) => res.rows.filter(r => r.st === st).length;
+    const nt = res.rows.newTeams?.length || 0;
+    const head = `<tr><th>${esc(t('impRow'))}</th><th>${esc(t('impStatus'))}</th>${def.cols.map(c => `<th>${esc(t(c[1]))}</th>`).join('')}<th>${esc(t('impMsg'))}</th></tr>`;
+    const body = res.rows.map(r => `<tr class="${r.st === 'bad' ? 'bad' : ''}"><td>${r.n}</td><td>${esc(t('imp_' + r.st))}</td>${def.cols.map(([k]) => {
+      const v = r.cells[k] ?? '';
+      return `<td>${k === 'color' && parseColor(v) ? dot(parseColor(v)) : ''}${esc(v)}</td>`;
+    }).join('')}<td class="msg">${esc(r.msgs.join('；'))}</td></tr>`).join('');
+    q('.imp-out').innerHTML = `<p class="imp-sum">${t('impSum', { total: res.rows.length, add: cnt('add'), upd: cnt('upd'), bad: cnt('bad') })}${nt ? t('impSumTeams', { n: nt }) : ''}</p>
+      <div class="imp-prev"><table>${head}${body}</table></div>`;
+  }
+  function runImport(kind) {
+    if (!dbReady()) { alert(t('dbNeed')); return; }
+    refreshImport(kind);
+    const res = impState[kind]; if (!res) return;
+    const ok = res.rows.filter(r => r.st !== 'bad');
+    if (!ok.length) return;
+    const ops = [...(res.rows.newTeams || []).map(c => ['teams', c.id, c.data]), ...ok.map(r => [kind, r.id, r.data])];
+    // 每批最多 400 筆；有離線快取，不等伺服器回覆
+    for (let i = 0; i < ops.length; i += 400) {
+      const batch = DB.fs.writeBatch(DB.db);
+      for (const [c, id, data] of ops.slice(i, i + 400)) batch.set(DB.fs.doc(DB.db, c, id), data, { merge: true });
+      batch.commit().catch(dbFail);
+    }
+    const box = $('imp-' + kind);
+    box.hidden = true; impState[kind] = null;
+    alert(t('impDone', { n: ok.length }));
+  }
+  function downloadTemplate(kind) {
+    const def = IMP[kind], ev = SYS.eventName || tr('tplEvent');
+    const rows = kind === 'teams' ? [tr('tplT1'), tr('tplT2')] : [tr('tplM1'), tr('tplM2')];
+    const lines = [def.cols.map(c => t(c[1])), ...rows.map(r => [ev, ...r])];
+    download(`${clean(t(def.tpl))}.csv`, toCSV(lines), 'text/csv;charset=utf-8');
+  }
+  document.querySelectorAll('.impBtn').forEach(b => { b.onclick = () => {
+    const box = $('imp-' + b.dataset.imp);
+    if (!box.hidden) { box.querySelector('.imp-text')?.focus(); return; }
+    box.hidden = false; buildImporter(b.dataset.imp); box.querySelector('.imp-text').focus();
+  }; });
+  document.querySelectorAll('.tplBtn').forEach(b => { b.onclick = () => downloadTemplate(b.dataset.imp); });
 
   // ---------- 連線、登入、備份 ----------
   $('dbConnect').onclick = () => {
