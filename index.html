@@ -39,8 +39,9 @@
   button.primary { background: linear-gradient(135deg, #1fa855, var(--ok)); border-color: var(--ok); color: #fff; font-weight: 700; box-shadow: 0 0 14px color-mix(in srgb, var(--ok) 35%, transparent); }
   button.danger { background: #2a0f1a; border-color: #5c2034; color: #ffb3c0; }
   button.ghost { background: transparent; }
-  input, select { font: inherit; color: var(--text); background: #080d26; border: 1px solid var(--line2);
+  input, select, textarea { font: inherit; color: var(--text); background: #080d26; border: 1px solid var(--line2);
     border-radius: 8px; padding: 7px 9px; }
+  textarea { width: 100%; resize: vertical; }
   input[type=color] { padding: 2px; width: 56px; height: 36px; }
   input[type=range] { padding: 0; accent-color: var(--neon); }
   input[type=checkbox] { accent-color: var(--neon); width: 16px; height: 16px; }
@@ -117,9 +118,9 @@
 
   /* ---------- 設定視窗 Settings dialog ---------- */
   dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line2); border-radius: 16px; padding: 20px;
-    width: min(640px, 94vw); max-height: 90vh; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+    width: min(900px, 96vw); max-height: 90vh; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
   dialog::backdrop { background: rgba(2,4,14,.7); backdrop-filter: blur(3px); }
-  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: -4px 0 16px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: -4px 0 16px; overflow-x: auto; }
   .tab { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 10px 16px; color: var(--muted); }
   .tab:hover:not(:disabled) { background: none; color: var(--text); }
   .tab[aria-selected=true] { color: var(--text); border-bottom-color: var(--neon); font-weight: 700; }
@@ -130,6 +131,23 @@
   .form label.check { display: flex; gap: 6px; align-items: center; }
   .thumb { width: 96px; height: 54px; border-radius: 6px; border: 1px solid var(--line2); background: #000 center/cover no-repeat; flex: none; }
   .thumb.logo { width: 54px; background: transparent center/contain no-repeat; }
+
+  /* ---------- 資料庫 Database ---------- */
+  .badge { display: inline-block; margin-top: 4px; font-size: 12px; padding: 2px 10px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--line2); background: var(--panel2); color: var(--muted); }
+  .badge.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, var(--line2)); }
+  .badge.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 50%, var(--line2)); }
+  .dbtable { margin: 8px 0 18px; overflow-x: auto; }
+  .dbtable table { font-size: 14px; }
+  .dbtable td, .dbtable th { padding: 6px 6px; }
+  .dbtable td.l, .dbtable th.l { text-align: left; }
+  .dbtable td.act { white-space: nowrap; text-align: right; }
+  .dbtable td.act button { padding: 4px 10px; font-size: 13px; margin-left: 4px; }
+  .dbsub { margin: 14px 0 4px; font-size: 14px; letter-spacing: .06em; color: var(--neon); }
+  .status-done { color: var(--ok); } .status-live { color: var(--warn); }
+  .hint.warn { color: var(--warn); }
+  .form [hidden] { display: none !important; }
+  [data-pane] .need { margin: 0 0 12px; padding: 10px 12px; border: 1px dashed var(--warn); border-radius: 10px; color: var(--warn); }
 
   /* ---------- 投影背景 Display background ---------- */
   #bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; display: none;
@@ -256,11 +274,15 @@
   <header class="ctrl">
     <div class="brand">
       <img id="logoCtl" alt="">
-      <h1><span data-i18n="title"></span><span class="event" id="eventNameCtl"></span></h1>
+      <div>
+        <h1><span data-i18n="title"></span><span class="event" id="eventNameCtl"></span></h1>
+        <span class="badge" id="dbBadge" role="button" tabindex="0"></span>
+      </div>
     </div>
     <div class="row">
       <button id="btnLang" title="切換語言 / Switch language"></button>
       <button id="btnSetup" data-i18n="settings"></button>
+      <button id="btnSchedule" data-i18n="btnSchedule"></button>
       <button id="btnDisplay" data-i18n="openDisplay"></button>
       <button id="btnFS"></button>
       <button id="btnUndo" data-i18n="undo"></button>
@@ -298,6 +320,7 @@
   <section class="grid2 ctrl">
     <div class="panel">
       <h3 data-i18n="setScores"></h3>
+      <p class="hint" id="linkInfo" hidden></p>
       <table id="setTable"></table>
       <p class="hint" data-i18n-html="hotkeys"></p>
     </div>
@@ -341,6 +364,9 @@
 <dialog id="setupDlg">
   <div class="tabs" role="tablist">
     <button type="button" class="tab" role="tab" data-tab="match" data-i18n="tabMatch"></button>
+    <button type="button" class="tab" role="tab" data-tab="teams" data-i18n="tabTeams"></button>
+    <button type="button" class="tab" role="tab" data-tab="schedule" data-i18n="tabSchedule"></button>
+    <button type="button" class="tab" role="tab" data-tab="results" data-i18n="tabResults"></button>
     <button type="button" class="tab" role="tab" data-tab="system" data-i18n="tabSystem"></button>
   </div>
 
@@ -374,6 +400,68 @@
       <button value="ok" class="primary" data-i18n="apply"></button>
     </div>
   </form>
+
+  <!-- 隊伍 Teams -->
+  <div data-pane="teams" hidden>
+    <p class="need" data-i18n="dbNeed"></p>
+    <form id="teamForm" class="form">
+      <h3 data-i18n="teamEdit"></h3>
+      <label data-i18n="tNameZh"></label><input name="nameZh" maxlength="30" required>
+      <label data-i18n="tNameEn"></label><input name="nameEn" maxlength="30">
+      <label data-i18n="tColor"></label><input name="color" type="color" value="#ff3b5c">
+      <label data-i18n="tOrg"></label><input name="org" maxlength="60">
+      <label data-i18n="tMembers"></label><textarea name="members" rows="3" data-i18n-ph="tMembersPh"></textarea>
+      <label data-i18n="tNote"></label><input name="note" maxlength="100">
+      <span></span>
+      <div class="inline"><button class="primary" id="teamSave"></button><button type="button" id="teamClear" data-i18n="clearForm"></button></div>
+    </form>
+    <div class="dbsub" data-i18n="teamList"></div>
+    <div class="dbtable"><table id="teamTable"></table></div>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="dlgDone primary" data-i18n="done"></button></div>
+  </div>
+
+  <!-- 賽程 Schedule -->
+  <div data-pane="schedule" hidden>
+    <p class="need" data-i18n="dbNeed"></p>
+    <form id="matchForm" class="form">
+      <h3 data-i18n="schedEdit"></h3>
+      <label data-i18n="sCode"></label><input name="code" maxlength="20" data-i18n-ph="sCodePh">
+      <label data-i18n="sTime"></label><input name="time" type="datetime-local">
+      <label data-i18n="sVenue"></label><input name="venue" maxlength="40">
+      <label data-i18n="sStage"></label><input name="stage" maxlength="30" list="stageList" data-i18n-ph="sStagePh">
+      <label data-i18n="sTeamA"></label><select name="teamA" required></select>
+      <label data-i18n="sTeamB"></label><select name="teamB" required></select>
+      <label data-i18n="sFormat"></label>
+      <select name="sets">
+        <option value="1" data-i18n="sets1"></option>
+        <option value="3" data-i18n="sets3"></option>
+        <option value="5" data-i18n="sets5"></option>
+      </select>
+      <span></span>
+      <div class="inline"><button class="primary" id="matchSave"></button><button type="button" id="matchClear" data-i18n="clearForm"></button></div>
+    </form>
+    <datalist id="stageList"></datalist>
+    <div class="dbsub" data-i18n="schedList"></div>
+    <div class="dbtable"><table id="matchTable"></table></div>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="dlgDone primary" data-i18n="done"></button></div>
+  </div>
+
+  <!-- 結果 Results -->
+  <div data-pane="results" hidden>
+    <p class="need" data-i18n="dbNeed"></p>
+    <div id="unsavedBox" hidden>
+      <p class="hint warn" data-i18n="unsavedHint"></p>
+      <button type="button" id="resSaveCurrent" data-i18n="saveCurrent"></button>
+    </div>
+    <div class="dbsub" data-i18n="standings"></div>
+    <div class="dbtable"><table id="standTable"></table></div>
+    <div class="dbsub" data-i18n="resultList"></div>
+    <div class="dbtable"><table id="resultTable"></table></div>
+    <div class="row" style="justify-content:flex-end">
+      <button type="button" id="resExportAll" data-i18n="exportAll"></button>
+      <button type="button" class="dlgDone primary" data-i18n="done"></button>
+    </div>
+  </div>
 
   <!-- 系統設定 -->
   <div data-pane="system" id="sysPane" hidden>
@@ -432,6 +520,32 @@
         <label class="check"><input type="checkbox" id="sysGrid"> <span data-i18n="bgGrid"></span></label>
         <label class="check"><input type="checkbox" id="sysAnim"> <span data-i18n="bgAnim"></span></label>
         <label class="check"><input type="checkbox" id="sysSound"> <span data-i18n="sound"></span></label>
+      </div>
+
+      <h3 data-i18n="dbSec"></h3>
+      <label data-i18n="dbStatusL"></label><div id="dbStatus" class="hint"></div>
+      <label data-i18n="dbConfigL"></label>
+      <div>
+        <textarea id="dbConfig" rows="5" spellcheck="false" data-i18n-ph="dbConfigPh"></textarea>
+        <div class="inline" style="margin-top:6px">
+          <button type="button" id="dbConnect" data-i18n="dbConnect"></button>
+          <button type="button" id="dbForget" class="danger" data-i18n="dbForget"></button>
+        </div>
+      </div>
+      <label data-i18n="dbAccountL"></label>
+      <div>
+        <div class="inline" id="dbLoginBox">
+          <input id="dbEmail" type="email" autocomplete="username" data-i18n-ph="dbEmailPh">
+          <input id="dbPass" type="password" autocomplete="current-password" data-i18n-ph="dbPassPh">
+          <button type="button" id="dbLogin" data-i18n="dbLogin"></button>
+        </div>
+        <div class="inline" id="dbUserBox" hidden><span id="dbUser"></span><button type="button" id="dbLogout" data-i18n="dbLogout"></button></div>
+      </div>
+      <label data-i18n="dbBackupL"></label>
+      <div class="inline">
+        <button type="button" id="dbExport" data-i18n="dbExport"></button>
+        <button type="button" id="dbImportBtn" data-i18n="dbImport"></button>
+        <input type="file" id="dbImport" accept=".json,application/json" hidden>
       </div>
     </div>
     <p class="hint" data-i18n="sysHint"></p>
@@ -519,6 +633,44 @@
       L_setWin: '第 {n} 局結束：{team} 勝（{a} : {b}）', L_setDraw: '第 {n} 局結束：和局（{a} : {b}）',
       L_matchDraw: '比賽結束：雙方平手', L_matchWin: '比賽結束：{team} 獲勝！（勝局 {wa} : {wb}）',
       L_timeUp: '時間到',
+      // 資料庫
+      btnSchedule: '📋 賽程與結果', tabTeams: '隊伍', tabSchedule: '賽程', tabResults: '結果',
+      dbNeed: '請先到「系統設定」最下方填入 Firebase 連線設定並登入，才能使用隊伍、賽程與結果。',
+      teamEdit: '新增或修改隊伍', tNameZh: '隊名（中文）', tNameEn: '隊名（英文）', tColor: '代表色', tOrg: '單位／學校',
+      tMembers: '隊員名單', tMembersPh: '每行一位，或用逗號分隔', tNote: '備註',
+      addTeam: '＋ 新增隊伍', saveEdit: '💾 儲存修改', clearForm: '清除', edit: '編輯', del: '刪除',
+      teamList: '隊伍名單', noTeams: '尚無隊伍', thMembers: '隊員', thOrg: '單位',
+      confirmDelTeam: '確定刪除隊伍「{name}」？', teamInUse: '「{name}」已排入 {n} 場賽程，刪除後那些場次將無法載入。仍要刪除？',
+      schedEdit: '新增或修改場次', sCode: '場次編號', sCodePh: '例如 A1', sTime: '日期時間', sVenue: '場地',
+      sStage: '階段', sStagePh: '例如 預賽、決賽', sTeamA: '左隊', sTeamB: '右隊', sFormat: '賽制',
+      addMatch: '＋ 新增場次', schedList: '賽程表', noMatches: '尚無場次', pickTeam: '— 選擇隊伍 —',
+      sameTeam: '左右隊不能是同一隊。', stagesDefault: '預賽,複賽,準決賽,季軍賽,決賽',
+      st_scheduled: '未開始', st_live: '進行中', st_done: '已結束', thStatus: '狀態', thMatch: '對戰', thTime: '時間', thCode: '場次', thStage: '階段',
+      load: '▶ 載入比賽',
+      confirmLoad: '目前比賽尚未結束，載入新場次會清除目前紀錄。確定載入？',
+      confirmReplay: '這場已經有結果，重新比賽會覆蓋原本的結果。確定載入？',
+      missingTeam: '這場的隊伍資料已被刪除，請先編輯場次重新選擇隊伍。',
+      confirmDelMatch: '確定刪除場次「{name}」？（已存的比賽結果不會刪除）',
+      standings: '戰績表', thPlayed: '場數', thW: '勝', thD: '和', thL: '負', thSetsFor: '勝局', thSetsAgainst: '失局',
+      thGF: '進球', thGA: '失球', thGD: '淨勝球', resultList: '比賽結果', noResults: '尚無比賽結果',
+      thEnded: '結束時間', thWinner: '勝隊', drawWord: '平手', csvBtn: 'CSV', exportAll: '⬇️ 匯出全部結果 CSV',
+      saveCurrent: '💾 把目前這場存入資料庫', unsavedHint: '目前這場比賽已結束，但還沒存進資料庫（可能當時尚未登入）。',
+      confirmDelResult: '確定刪除這筆比賽結果？', linkInfo: '賽程場次：{code}', csvAllFile: '比賽結果', csvSetScores: '各局比分',
+      err_invalid_credential: 'Email 或密碼錯誤', err_wrong_password: 'Email 或密碼錯誤', err_user_not_found: 'Email 或密碼錯誤',
+      err_invalid_email: 'Email 格式不正確', err_too_many_requests: '嘗試太多次，請稍後再試', err_network_request_failed: '網路連線失敗',
+      err_user_disabled: '這個帳號已被停用', err_operation_not_allowed: 'Firebase 尚未啟用「電子郵件/密碼」登入',
+      err_permission_denied: '這個帳號沒有權限（請確認 Firestore 規則裡有填這個 Email）', err_unavailable: '暫時連不上伺服器，恢復連線後會自動上傳',
+      dbs_userErr: '已登入：{email}，但讀取失敗：{err}',
+      dbSec: '雲端資料庫（Firebase）', dbStatusL: '連線狀態', dbConfigL: '連線設定',
+      dbConfigPh: '把 Firebase 網站上的 firebaseConfig 整段貼在這裡', dbConnect: '儲存並連線', dbForget: '中斷並清除設定',
+      dbAccountL: '登入帳號', dbEmailPh: 'Email', dbPassPh: '密碼', dbLogin: '登入', dbLogout: '登出',
+      dbBackupL: '備份', dbExport: '⬇️ 匯出整個資料庫', dbImport: '⬆️ 匯入備份檔',
+      dbs_off: '尚未設定', dbs_connecting: '連線中…', dbs_error: '連線失敗：{err}', dbs_ready: '已連線，尚未登入', dbs_user: '已登入：{email}',
+      badge_off: '☁️ 資料庫未連線', badge_connecting: '☁️ 連線中…', badge_ready: '☁️ 資料庫尚未登入', badge_user: '☁️ 資料庫已連線', badge_error: '☁️ 資料庫連線失敗',
+      badConfig: '看不懂這段設定，請確認有包含 apiKey、projectId、appId。', loginFail: '登入失敗：{err}', writeFail: '存入資料庫失敗：{err}',
+      confirmForget: '確定中斷連線並清除這台電腦上的 Firebase 設定？（雲端上的資料不會被刪除）',
+      importConfirm: '將匯入 {t} 支隊伍、{m} 場賽程、{r} 筆結果，相同編號的資料會被覆蓋。確定匯入？',
+      importBad: '這不是本系統的備份檔。', importDone: '匯入完成。', resultSaved: '✓ 結果已存入資料庫', backupFile: '計分資料庫備份',
     },
     en: {
       htmlLang: 'en', langBtn: '中文',
@@ -575,6 +727,44 @@
       L_setWin: 'Set {n} over: {team} wins ({a} : {b})', L_setDraw: 'Set {n} over: draw ({a} : {b})',
       L_matchDraw: 'Match over: draw', L_matchWin: 'Match over: {team} wins! (sets {wa} : {wb})',
       L_timeUp: 'Time up',
+      // Database
+      btnSchedule: '📋 Schedule & Results', tabTeams: 'Teams', tabSchedule: 'Schedule', tabResults: 'Results',
+      dbNeed: 'Enter your Firebase connection settings and sign in (bottom of the System tab) to use teams, schedule and results.',
+      teamEdit: 'Add or edit a team', tNameZh: 'Team name (Chinese)', tNameEn: 'Team name (English)', tColor: 'Color', tOrg: 'Organization / school',
+      tMembers: 'Members', tMembersPh: 'One per line, or separated by commas', tNote: 'Note',
+      addTeam: '＋ Add team', saveEdit: '💾 Save changes', clearForm: 'Clear', edit: 'Edit', del: 'Delete',
+      teamList: 'Teams', noTeams: 'No teams yet', thMembers: 'Members', thOrg: 'Organization',
+      confirmDelTeam: 'Delete team "{name}"?', teamInUse: '"{name}" is in {n} scheduled match(es), which can no longer be loaded after deleting. Delete anyway?',
+      schedEdit: 'Add or edit a match', sCode: 'Match no.', sCodePh: 'e.g. A1', sTime: 'Date & time', sVenue: 'Venue',
+      sStage: 'Stage', sStagePh: 'e.g. Group, Final', sTeamA: 'Left team', sTeamB: 'Right team', sFormat: 'Format',
+      addMatch: '＋ Add match', schedList: 'Schedule', noMatches: 'No matches yet', pickTeam: '— Choose a team —',
+      sameTeam: 'Left and right teams must be different.', stagesDefault: 'Group,Round of 16,Semi-final,3rd place,Final',
+      st_scheduled: 'Scheduled', st_live: 'Live', st_done: 'Finished', thStatus: 'Status', thMatch: 'Match', thTime: 'Time', thCode: 'No.', thStage: 'Stage',
+      load: '▶ Load match',
+      confirmLoad: 'The current match is not finished. Loading another match clears its records. Continue?',
+      confirmReplay: 'This match already has a result. Playing it again will overwrite that result. Continue?',
+      missingTeam: 'A team in this match was deleted. Edit the match and choose the teams again.',
+      confirmDelMatch: 'Delete match "{name}"? (Saved results are kept.)',
+      standings: 'Standings', thPlayed: 'P', thW: 'W', thD: 'D', thL: 'L', thSetsFor: 'Sets won', thSetsAgainst: 'Sets lost',
+      thGF: 'GF', thGA: 'GA', thGD: 'GD', resultList: 'Results', noResults: 'No results yet',
+      thEnded: 'Ended', thWinner: 'Winner', drawWord: 'Draw', csvBtn: 'CSV', exportAll: '⬇️ Export all results (CSV)',
+      saveCurrent: '💾 Save current match to database', unsavedHint: 'The current match is over but not saved to the database yet (perhaps you were signed out).',
+      confirmDelResult: 'Delete this result?', linkInfo: 'Scheduled match: {code}', csvAllFile: 'Results', csvSetScores: 'Set scores',
+      err_invalid_credential: 'Wrong email or password', err_wrong_password: 'Wrong email or password', err_user_not_found: 'Wrong email or password',
+      err_invalid_email: 'Invalid email address', err_too_many_requests: 'Too many attempts. Please try again later', err_network_request_failed: 'Network error',
+      err_user_disabled: 'This account has been disabled', err_operation_not_allowed: 'Email/password sign-in is not enabled in Firebase',
+      err_permission_denied: 'This account has no permission (check that its email is listed in the Firestore rules)', err_unavailable: 'Server unreachable; changes upload when back online',
+      dbs_userErr: 'Signed in: {email}, but reading failed: {err}',
+      dbSec: 'Cloud database (Firebase)', dbStatusL: 'Status', dbConfigL: 'Connection settings',
+      dbConfigPh: 'Paste the whole firebaseConfig snippet from the Firebase console here', dbConnect: 'Save & connect', dbForget: 'Disconnect & clear',
+      dbAccountL: 'Account', dbEmailPh: 'Email', dbPassPh: 'Password', dbLogin: 'Sign in', dbLogout: 'Sign out',
+      dbBackupL: 'Backup', dbExport: '⬇️ Export whole database', dbImport: '⬆️ Import backup',
+      dbs_off: 'Not set up', dbs_connecting: 'Connecting…', dbs_error: 'Connection failed: {err}', dbs_ready: 'Connected, not signed in', dbs_user: 'Signed in: {email}',
+      badge_off: '☁️ Database off', badge_connecting: '☁️ Connecting…', badge_ready: '☁️ Database: sign in', badge_user: '☁️ Database connected', badge_error: '☁️ Database error',
+      badConfig: 'Could not read these settings. Make sure they include apiKey, projectId and appId.', loginFail: 'Sign-in failed: {err}', writeFail: 'Database write failed: {err}',
+      confirmForget: 'Disconnect and clear the Firebase settings on this computer? (Cloud data is not deleted.)',
+      importConfirm: 'Import {t} team(s), {m} match(es) and {r} result(s)? Records with the same ID are overwritten.',
+      importBad: 'This is not a backup file from this scoreboard.', importDone: 'Import complete.', resultSaved: '✓ Result saved', backupFile: 'ScoreboardBackup',
     },
   };
 
@@ -601,7 +791,7 @@
     applySys();
     return true;
   }
-  function applySys() { applyStaticI18n(); applyLogo(); applyBg(); render(); }
+  function applySys() { applyStaticI18n(); applyLogo(); applyBg(); render(); if (!isDisplay) renderDb(); }
 
   function applyStaticI18n() {
     document.documentElement.lang = t('htmlLang');
@@ -673,7 +863,11 @@
   });
   // foul：各隊本局進攻/防守犯規次數；pk：各隊待執行的罰球數（對方犯規而獲得）
   const newSet = () => ({ a: 0, b: 0, foul: { a: { att: 0, def: 0 }, b: { att: 0, def: 0 } }, pk: { a: 0, b: 0 }, winner: null, overtime: false });
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   const newMatch = (cfg = defaultConfig()) => ({
+    id: newId(),         // 這場比賽的編號，存結果時使用
+    link: null,          // 從賽程載入時：{ matchId, code, a: 隊伍編號, b: 隊伍編號 }
+    resultSaved: false,
     config: cfg,
     setIndex: 0,
     sets: [newSet()],
@@ -701,6 +895,8 @@
     st.timeoutsLeft ||= { a: st.config.timeouts, b: st.config.timeouts };
     st.log ||= [];
     st.startedAt ||= Date.now();
+    st.id ||= newId();
+    st.link ||= null;
     return st;
   }
 
@@ -737,8 +933,8 @@
   function addLog(type, team, key, params = {}) {
     S.log.push({ at: Date.now(), set: S.setIndex + 1, clock: clockStr(), type, team, key, params });
   }
-  const logText = (e) => e.key
-    ? t(e.key, { ...e.params, team: e.team ? tname(e.team) : '', opp: e.params?.opp ? tname(e.params.opp) : '' })
+  const logText = (e, nm = tname) => e.key
+    ? t(e.key, { ...e.params, team: e.team ? nm(e.team) : '', opp: e.params?.opp ? nm(e.params.opp) : '' })
     : (e.text || '');
   const logClock = (e) => e.clock === 'OT' || e.clock === '延長' ? t('otClock') : e.clock;
   const score = () => ({ a: cur().a, b: cur().b });
@@ -885,6 +1081,7 @@
       if (w === 'draw') addLog('match', null, 'L_matchDraw');
       else addLog('match', w, 'L_matchWin', { wa, wb });
       beep(3);
+      setTimeout(saveResult, 0);   // 比賽結束：自動存入資料庫
     } else beep(2);
   }
   function nextSet() {
@@ -992,6 +1189,14 @@
 
     if (isDisplay) return;   // 投影畫面不需要表格與紀錄
 
+    const li = $('linkInfo');
+    li.hidden = !S.link;
+    if (S.link) {
+      const m = DB.matches.find(x => x.id === S.link.matchId);
+      li.textContent = t('linkInfo', { code: [S.link.code || m?.code, m?.stage].filter(Boolean).join('・') || '—' })
+        + (S.resultSaved ? '　' + t('resultSaved') : '');
+    }
+
     const totals = { a: 0, b: 0 };
     let rows = `<tr><th>${esc(t('thTeam'))}</th>${S.sets.map((_, i) => `<th>${esc(t('thSet', { n: i + 1 }))}</th>`).join('')}<th>${esc(t('thTotal'))}</th><th>${esc(t('thSets'))}</th></tr>`;
     for (const x of ['a', 'b']) {
@@ -1030,28 +1235,33 @@
   }
 
   // ---------- 匯出 CSV ----------
-  function exportCSV() {
-    const lines = [];
-    if (SYS.eventName) lines.push([t('csvEvent'), SYS.eventName], []);
-    lines.push([t('csvSet'), t('csvClock'), t('csvTime'), t('csvType'), t('csvTeam'), t('csvDesc')]);
-    for (const e of S.log) {
-      lines.push([e.set, logClock(e), new Date(e.at).toLocaleTimeString(SYS.lang === 'zh' ? 'zh-TW' : 'en-GB', { hour12: false }),
-        e.type, e.team ? tname(e.team) : '', logText(e)]);
-    }
-    lines.push([]);
-    lines.push([t('thTeam'), ...S.sets.map((_, i) => t('thSet', { n: i + 1 })), t('thTotal'), t('thSets'), t('thFoulAtt'), t('thFoulDef')]);
-    const sum = (fn) => S.sets.reduce((v, s) => v + fn(s), 0);
-    for (const x of ['a', 'b']) lines.push([tname(x), ...S.sets.map(s => s[x]), sum(s => s[x]), setsWon(x), sum(s => s.foul[x].att), sum(s => s.foul[x].def)]);
-    const csv = '﻿' + lines.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const clean = (v) => String(v).replace(/[\\/:*?"<>|]/g, '_');
+  const ymdOf = (ts) => { const d = new Date(ts); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; };
+  const toCSV = (lines) => '\ufeff' + lines.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  function download(name, content, type) {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const d = new Date(S.startedAt);
-    const clean = (s) => String(s).replace(/[\\/:*?"<>|]/g, '_');
-    const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-    a.download = `${clean(SYS.eventName || t('csvFile'))}_${clean(tname('a'))}_vs_${clean(tname('b'))}_${ymd}.csv`;
+    a.href = URL.createObjectURL(new Blob([content], { type }));
+    a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
+  // src：{ eventName, names: { a, b }, sets, log, startedAt }，目前比賽或資料庫中的結果都用這個格式
+  function matchCSV(src) {
+    const nm = (x) => src.names[x];
+    const lines = [];
+    if (src.eventName) lines.push([t('csvEvent'), src.eventName], []);
+    lines.push([t('csvSet'), t('csvClock'), t('csvTime'), t('csvType'), t('csvTeam'), t('csvDesc')]);
+    for (const e of src.log || []) {
+      lines.push([e.set, logClock(e), new Date(e.at).toLocaleTimeString(SYS.lang === 'zh' ? 'zh-TW' : 'en-GB', { hour12: false }),
+        e.type, e.team ? nm(e.team) : '', logText(e, nm)]);
+    }
+    lines.push([]);
+    lines.push([t('thTeam'), ...src.sets.map((_, i) => t('thSet', { n: i + 1 })), t('thTotal'), t('thSets'), t('thFoulAtt'), t('thFoulDef')]);
+    const sum = (fn) => src.sets.reduce((v, s) => v + fn(s), 0);
+    for (const x of ['a', 'b']) lines.push([nm(x), ...src.sets.map(s => s[x]), sum(s => s[x]), src.sets.filter(s => s.winner === x).length, sum(s => s.foul[x].att), sum(s => s.foul[x].def)]);
+    download(`${clean(src.eventName || t('csvFile'))}_${clean(nm('a'))}_vs_${clean(nm('b'))}_${ymdOf(src.startedAt)}.csv`, toCSV(lines), 'text/csv;charset=utf-8');
+  }
+  const exportCSV = () => matchCSV({ eventName: SYS.eventName, names: { a: tname('a'), b: tname('b') }, sets: S.sets, log: S.log, startedAt: S.startedAt });
 
   // ---------- 設定視窗 ----------
   const dlg = $('setupDlg');
@@ -1088,7 +1298,8 @@
       thumb.style.backgroundSize = `${SYS.bg.imgW * k}px ${SYS.bg.imgH * k}px`;
     }
   }
-  function openSetup() {
+  function openSetup(tab) {
+    if (tab) activeTab = tab;
     const f = $('setupForm'), c = S.config;
     f.aName.value = tname('a'); f.aColor.value = c.a.color;
     f.bName.value = tname('b'); f.bColor.value = c.b.color;
@@ -1096,6 +1307,7 @@
     f.timeouts.value = c.timeouts; f.timeoutSeconds.value = c.timeoutSeconds;
     f.tieRule.value = c.tieRule;
     fillSysForm();
+    renderDb();
     showTab(activeTab);
     dlg.returnValue = '';
     dlg.showModal();
@@ -1110,7 +1322,10 @@
       timeouts: Math.min(5, Math.max(0, +f.timeouts.value || 0)), timeoutSeconds: Math.max(10, +f.timeoutSeconds.value || 60),
       tieRule: f.tieRule.value,
     };
-    commit(() => { S = newMatch(cfg); });
+    // 從賽程載入的比賽：隊名沒改就保留與賽程的連結
+    const link = S.link && cfg.a.name === S.config.a.name && cfg.b.name === S.config.b.name ? S.link : null;
+    if (!link) releaseLink(null);
+    commit(() => { S = newMatch(cfg); S.link = link; });
     applyBg();   // 隊伍顏色漸層需更新
   });
 
@@ -1167,6 +1382,387 @@
   };
   $('sysDone').onclick = () => dlg.close('');
 
+  // =========================================================
+  // 雲端資料庫 Firebase（隊伍 teams、賽程 matches、比賽結果 results）
+  // 只有控制台會連線；投影畫面不需要。
+  // =========================================================
+  const DB_KEY = 'drone-score-firebase-v1';
+  const FB_VER = '10.12.2';
+  const fbUrl = (m) => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}.js`;
+  const DB = { status: 'off', err: '', user: null, teams: [], matches: [], results: [], listeners: [] };
+  const dbReady = () => DB.status === 'ready' && !!DB.user;
+
+  // 從 Firebase 網站複製的設定（JSON 或 JS 物件都可以）取出需要的欄位
+  function parseFbConfig(text) {
+    const cfg = {};
+    for (const k of ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId']) {
+      const m = String(text).match(new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`));
+      if (m) cfg[k] = m[1];
+    }
+    return cfg.apiKey && cfg.projectId && cfg.appId ? cfg : null;
+  }
+
+  function dbStopListen() { DB.listeners.forEach(u => { try { u(); } catch {} }); DB.listeners = []; }
+  function dbListen() {
+    dbStopListen();
+    for (const name of ['teams', 'matches', 'results']) {
+      DB.listeners.push(DB.fs.onSnapshot(DB.fs.collection(DB.db, name), (snap) => {
+        DB[name] = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+        renderDb(); render();
+      }, (e) => { DB.err = errText(e); renderDb(); }));
+    }
+  }
+  async function dbDisconnect() {
+    dbStopListen();
+    DB.authUnsub?.(); DB.authUnsub = null;
+    const app = DB.app;
+    Object.assign(DB, { status: 'off', err: '', user: null, app: null, db: null, auth: null, teams: [], matches: [], results: [] });
+    if (app) try { await DB.appM.deleteApp(app); } catch {}
+    renderDb(); render();
+  }
+  async function dbConnect(cfg) {
+    await dbDisconnect();
+    DB.status = 'connecting'; renderDb();
+    try {
+      const [appM, authM, fs] = await Promise.all(['app', 'auth', 'firestore'].map(m => import(fbUrl(m))));
+      const app = appM.initializeApp(cfg, 'score-' + Date.now());
+      let db;
+      // 離線快取：場地斷網時仍可讀寫，恢復連線後自動上傳
+      try { db = fs.initializeFirestore(app, { ignoreUndefinedProperties: true, localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); }
+      catch { db = fs.initializeFirestore(app, { ignoreUndefinedProperties: true }); }
+      const auth = authM.getAuth(app);
+      Object.assign(DB, { appM, authM, fs, app, db, auth, status: 'ready', err: '' });
+      DB.authUnsub = authM.onAuthStateChanged(auth, (u) => {
+        DB.user = u || null; DB.err = '';
+        if (u) dbListen(); else { dbStopListen(); DB.teams = []; DB.matches = []; DB.results = []; }
+        renderDb(); render();
+        if (u && S.phase === 'matchEnd' && !S.resultSaved) saveResult();
+      });
+    } catch (e) {
+      DB.status = 'error'; DB.err = e.message || String(e);
+    }
+    renderDb();
+  }
+
+  // 寫入：有離線快取，不等伺服器回覆，畫面會先更新
+  // Firebase 錯誤代碼轉成看得懂的說明
+  const errText = (e) => {
+    const key = 'err_' + String(e?.code || '').replace(/^auth\//, '').replace(/-/g, '_');
+    return I18N[SYS.lang][key] ? t(key) : (e?.code || e?.message || String(e));
+  };
+  const dbFail = (e) => { console.error(e); alert(t('writeFail', { err: errText(e) })); };
+  function dbSet(col, id, data, merge = false) {
+    if (!dbReady()) { alert(t('dbNeed')); return false; }
+    DB.fs.setDoc(DB.fs.doc(DB.db, col, id), data, merge ? { merge: true } : {}).catch(dbFail);
+    return true;
+  }
+  function dbDel(col, id) {
+    if (!dbReady()) { alert(t('dbNeed')); return; }
+    DB.fs.deleteDoc(DB.fs.doc(DB.db, col, id)).catch(dbFail);
+  }
+
+  // ---------- 名稱與排序 ----------
+  const findTeam = (id) => DB.teams.find(x => x.id === id);
+  const teamLabel = (tm) => (SYS.lang === 'en' ? tm.nameEn || tm.nameZh : tm.nameZh || tm.nameEn) || '?';
+  // 結果中的隊名：隊伍還在就用目前名稱，否則用比賽當時的名稱
+  const resName = (r, x) => { const tm = r[x]?.teamId && findTeam(r[x].teamId); return tm ? teamLabel(tm) : r[x]?.name || '?'; };
+  const byName = (a, b) => teamLabel(a).localeCompare(teamLabel(b), SYS.lang === 'zh' ? 'zh-Hant' : 'en');
+  const sortedMatches = () => DB.matches.slice().sort((a, b) => (a.time || '9').localeCompare(b.time || '9') || String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true }));
+  const fmtTime = (v) => {
+    if (!v) return '';
+    const d = new Date(v);
+    return isNaN(d) ? String(v) : d.toLocaleString(SYS.lang === 'zh' ? 'zh-TW' : 'en-GB', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+  };
+  const matchTitle = (m) => {
+    const a = findTeam(m.teamA), b = findTeam(m.teamB);
+    return [m.code, `${a ? teamLabel(a) : '?'} vs ${b ? teamLabel(b) : '?'}`].filter(Boolean).join(' ');
+  };
+  const dot = (c) => `<span class="dot" style="background:${safeColor(c)}"></span>`;
+  const actBtn = (act, id, label, cls = '') => `<button type="button" class="${cls}" data-act="${act}" data-id="${esc(id)}">${esc(label)}</button>`;
+
+  // ---------- 畫面 ----------
+  function renderDb() {
+    if (isDisplay) return;
+    const st = DB.status === 'ready' && DB.user ? (DB.err ? 'error' : 'user') : DB.status;
+    const badge = $('dbBadge');
+    badge.textContent = t('badge_' + st);
+    badge.className = 'badge' + (st === 'user' ? ' ok' : st === 'off' ? '' : ' warn');
+    $('dbStatus').textContent = t(st === 'error' && DB.user ? 'dbs_userErr' : 'dbs_' + st, { err: DB.err, email: DB.user?.email || '' });
+    $('dbLoginBox').hidden = !(DB.status === 'ready' && !DB.user);
+    $('dbUserBox').hidden = !DB.user;
+    $('dbUser').textContent = DB.user?.email || '';
+    $('dbForget').disabled = DB.status === 'off' && !store.get(DB_KEY);
+    const ok = dbReady();
+    document.querySelectorAll('[data-pane] .need').forEach(el => { el.hidden = ok; });
+    for (const id of ['teamForm', 'matchForm']) $(id).querySelectorAll('input, select, textarea, button').forEach(el => { el.disabled = !ok; });
+    $('dbExport').disabled = $('dbImportBtn').disabled = $('resExportAll').disabled = !ok;
+    $('unsavedBox').hidden = !(S.phase === 'matchEnd' && !S.resultSaved);
+    $('resSaveCurrent').disabled = !ok;
+    renderTeams(); renderMatches(); renderResults();
+  }
+
+  let editTeamId = null, editMatchId = null;
+  function renderTeams() {
+    $('teamSave').textContent = t(editTeamId ? 'saveEdit' : 'addTeam');
+    const list = DB.teams.slice().sort(byName);
+    $('teamTable').innerHTML = !list.length ? `<tr><td class="hint">${esc(t('noTeams'))}</td></tr>` :
+      `<tr><th class="l">${esc(t('thTeam'))}</th><th class="l">${esc(t('thOrg'))}</th><th class="l">${esc(t('thMembers'))}</th><th></th></tr>` +
+      list.map(tm => `<tr><td class="l">${dot(tm.color)}${esc(tm.nameZh || '')}${tm.nameEn ? ` <span class="hint">${esc(tm.nameEn)}</span>` : ''}</td>
+        <td class="l">${esc(tm.org || '')}</td><td class="l hint">${esc((tm.members || []).join('、'))}</td>
+        <td class="act">${actBtn('editTeam', tm.id, t('edit'))}${actBtn('delTeam', tm.id, t('del'), 'danger')}</td></tr>`).join('');
+  }
+  function renderMatches() {
+    $('matchSave').textContent = t(editMatchId ? 'saveEdit' : 'addMatch');
+    // 隊伍下拉選單（保留目前選擇）
+    const opts = `<option value="">${esc(t('pickTeam'))}</option>` + DB.teams.slice().sort(byName).map(tm => `<option value="${esc(tm.id)}">${esc(teamLabel(tm))}</option>`).join('');
+    for (const k of ['teamA', 'teamB']) { const sel = $('matchForm')[k], v = sel.value; sel.innerHTML = opts; sel.value = v; }
+    const stages = new Set(t('stagesDefault').split(','));
+    DB.matches.forEach(m => m.stage && stages.add(m.stage));
+    $('stageList').innerHTML = [...stages].map(v => `<option value="${esc(v)}">`).join('');
+    const list = sortedMatches();
+    $('matchTable').innerHTML = !list.length ? `<tr><td class="hint">${esc(t('noMatches'))}</td></tr>` :
+      `<tr><th class="l">${esc(t('thCode'))}</th><th class="l">${esc(t('thTime'))}</th><th class="l">${esc(t('thStage'))}</th><th class="l">${esc(t('thMatch'))}</th><th>${esc(t('sFormat'))}</th><th>${esc(t('thStatus'))}</th><th></th></tr>` +
+      list.map(m => {
+        const a = findTeam(m.teamA), b = findTeam(m.teamB);
+        const r = m.resultId && DB.results.find(x => x.id === m.resultId);
+        const status = ['scheduled', 'live', 'done'].includes(m.status) ? m.status : 'scheduled';
+        const score = r ? ` <b>${r.setsWon?.a ?? 0} : ${r.setsWon?.b ?? 0}</b>` : '';
+        const current = S.link?.matchId === m.id ? ' ◀' : '';
+        return `<tr><td class="l">${esc(m.code || '')}</td><td class="l">${esc(fmtTime(m.time))}</td><td class="l">${esc(m.stage || '')}${m.venue ? ` <span class="hint">${esc(m.venue)}</span>` : ''}</td>
+          <td class="l">${a ? dot(a.color) + esc(teamLabel(a)) : '?'} vs ${b ? dot(b.color) + esc(teamLabel(b)) : '?'}${score}</td>
+          <td>${esc(t('sets' + (m.sets || 3)))}</td><td class="status-${status}">${esc(t('st_' + status))}${current}</td>
+          <td class="act">${actBtn('loadMatch', m.id, t('load'), 'primary')}${actBtn('editMatch', m.id, t('edit'))}${actBtn('delMatch', m.id, t('del'), 'danger')}</td></tr>`;
+      }).join('');
+  }
+
+  // 戰績：依隊伍彙整所有結果
+  function standings() {
+    const rows = new Map();
+    const row = (r, x) => {
+      const key = r[x]?.teamId || 'name:' + (r[x]?.name || '?');
+      if (!rows.has(key)) rows.set(key, { name: resName(r, x), color: (r[x]?.teamId && findTeam(r[x].teamId)?.color) || r[x]?.color, p: 0, w: 0, d: 0, l: 0, sf: 0, sa: 0, gf: 0, ga: 0 });
+      return rows.get(key);
+    };
+    for (const r of DB.results) {
+      for (const x of ['a', 'b']) {
+        const o = x === 'a' ? 'b' : 'a', v = row(r, x);
+        v.p++;
+        if (r.winner === x) v.w++; else if (r.winner === 'draw') v.d++; else v.l++;
+        v.sf += r.setsWon?.[x] || 0; v.sa += r.setsWon?.[o] || 0;
+        v.gf += r.goals?.[x] || 0; v.ga += r.goals?.[o] || 0;
+      }
+    }
+    return [...rows.values()].sort((a, b) => b.w - a.w || b.d - a.d || (b.sf - b.sa) - (a.sf - a.sa) || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf);
+  }
+  const sortedResults = () => DB.results.slice().sort((a, b) => (b.endedAt || 0) - (a.endedAt || 0));
+  function renderResults() {
+    const st = standings();
+    $('standTable').innerHTML = !st.length ? `<tr><td class="hint">${esc(t('noResults'))}</td></tr>` :
+      `<tr><th>#</th><th class="l">${esc(t('thTeam'))}</th>${['thPlayed', 'thW', 'thD', 'thL', 'thSetsFor', 'thSetsAgainst', 'thGF', 'thGA', 'thGD'].map(k => `<th>${esc(t(k))}</th>`).join('')}</tr>` +
+      st.map((v, i) => `<tr><td>${i + 1}</td><td class="l">${dot(v.color)}${esc(v.name)}</td>${[v.p, v.w, v.d, v.l, v.sf, v.sa, v.gf, v.ga, v.gf - v.ga].map(n => `<td class="num">${n}</td>`).join('')}</tr>`).join('');
+    const list = sortedResults();
+    $('resultTable').innerHTML = !list.length ? `<tr><td class="hint">${esc(t('noResults'))}</td></tr>` :
+      `<tr><th class="l">${esc(t('thEnded'))}</th><th class="l">${esc(t('thCode'))}</th><th class="l">${esc(t('thMatch'))}</th><th class="l">${esc(t('csvSetScores'))}</th><th>${esc(t('thWinner'))}</th><th></th></tr>` +
+      list.map(r => {
+        const w = r.winner === 'draw' ? t('drawWord') : r.winner ? resName(r, r.winner) : '';
+        return `<tr><td class="l">${esc(fmtTime(r.endedAt))}</td><td class="l">${esc(r.code || '')}</td>
+          <td class="l">${dot(r.a?.color)}${esc(resName(r, 'a'))} <b>${r.setsWon?.a ?? 0} : ${r.setsWon?.b ?? 0}</b> ${esc(resName(r, 'b'))}${dot(r.b?.color)}</td>
+          <td class="l hint">${esc((r.sets || []).map(s => `${s.a}:${s.b}`).join('、'))}</td><td>${esc(w)}</td>
+          <td class="act">${actBtn('csvResult', r.id, t('csvBtn'))}${actBtn('delResult', r.id, t('del'), 'danger')}</td></tr>`;
+      }).join('');
+  }
+
+  // ---------- 比賽結果存檔 ----------
+  function saveResult() {
+    if (isDisplay || S.phase !== 'matchEnd' || !dbReady()) { renderDb(); return; }
+    const L = S.link || {};
+    const sum = (fn) => S.sets.reduce((v, s) => v + fn(s), 0);
+    const rid = L.matchId || S.id;   // 賽程場次只保留一筆結果，重打會覆蓋
+    const data = {
+      matchId: L.matchId || null, code: L.code || '', eventName: SYS.eventName || '',
+      a: { teamId: L.a || null, name: tname('a'), color: S.config.a.color },
+      b: { teamId: L.b || null, name: tname('b'), color: S.config.b.color },
+      format: S.config.sets,
+      sets: S.sets.map(s => ({ a: s.a, b: s.b, winner: s.winner || null, overtime: !!s.overtime, foul: s.foul })),
+      setsWon: { a: setsWon('a'), b: setsWon('b') },
+      goals: { a: sum(s => s.a), b: sum(s => s.b) },
+      fouls: { a: { att: sum(s => s.foul.a.att), def: sum(s => s.foul.a.def) }, b: { att: sum(s => s.foul.b.att), def: sum(s => s.foul.b.def) } },
+      winner: S.matchWinner,
+      log: S.log,
+      startedAt: S.startedAt, endedAt: Date.now(),
+      savedBy: DB.user.email || DB.user.uid,
+    };
+    if (!dbSet('results', rid, data)) return;
+    if (L.matchId) dbSet('matches', L.matchId, { status: 'done', resultId: rid }, true);
+    S.resultSaved = true;
+    save(); render(); renderDb();
+  }
+
+  // ---------- 隊伍 ----------
+  function resetTeamForm() { editTeamId = null; $('teamForm').reset(); renderTeams(); }
+  $('teamForm').onsubmit = (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const data = {
+      nameZh: f.nameZh.value.trim(), nameEn: f.nameEn.value.trim(), color: f.color.value,
+      org: f.org.value.trim(), note: f.note.value.trim(),
+      members: f.members.value.split(/[\n,，、]+/).map(v => v.trim()).filter(Boolean),
+      updatedAt: Date.now(),
+    };
+    if (!data.nameZh) return;
+    if (!editTeamId) data.createdAt = Date.now();
+    if (dbSet('teams', editTeamId || newId(), data, true)) resetTeamForm();
+  };
+  $('teamClear').onclick = resetTeamForm;
+  $('teamTable').onclick = (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const tm = findTeam(b.dataset.id); if (!tm) return;
+    if (b.dataset.act === 'editTeam') {
+      const f = $('teamForm');
+      editTeamId = tm.id;
+      f.nameZh.value = tm.nameZh || ''; f.nameEn.value = tm.nameEn || ''; f.color.value = safeColor(tm.color || '#ff3b5c');
+      f.org.value = tm.org || ''; f.note.value = tm.note || ''; f.members.value = (tm.members || []).join('\n');
+      renderTeams(); f.nameZh.focus();
+    } else if (b.dataset.act === 'delTeam') {
+      const n = DB.matches.filter(m => m.teamA === tm.id || m.teamB === tm.id).length;
+      if (!confirm(t(n ? 'teamInUse' : 'confirmDelTeam', { name: teamLabel(tm), n }))) return;
+      dbDel('teams', tm.id);
+      if (editTeamId === tm.id) resetTeamForm();
+    }
+  };
+
+  // ---------- 賽程 ----------
+  function resetMatchForm() { editMatchId = null; const f = $('matchForm'); f.reset(); f.sets.value = S.config.sets; renderMatches(); }
+  $('matchForm').onsubmit = (e) => {
+    e.preventDefault();
+    const f = e.target;
+    if (f.teamA.value === f.teamB.value) { alert(t('sameTeam')); return; }
+    const data = {
+      code: f.code.value.trim(), time: f.time.value, venue: f.venue.value.trim(), stage: f.stage.value.trim(),
+      teamA: f.teamA.value, teamB: f.teamB.value, sets: +f.sets.value, updatedAt: Date.now(),
+    };
+    if (!editMatchId) Object.assign(data, { status: 'scheduled', createdAt: Date.now() });
+    if (dbSet('matches', editMatchId || newId(), data, true)) resetMatchForm();
+  };
+  $('matchClear').onclick = resetMatchForm;
+  $('matchTable').onclick = (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const m = DB.matches.find(x => x.id === b.dataset.id); if (!m) return;
+    if (b.dataset.act === 'editMatch') {
+      const f = $('matchForm');
+      editMatchId = m.id;
+      renderMatches();
+      f.code.value = m.code || ''; f.time.value = m.time || ''; f.venue.value = m.venue || ''; f.stage.value = m.stage || '';
+      f.teamA.value = m.teamA || ''; f.teamB.value = m.teamB || ''; f.sets.value = m.sets || 3;
+      f.code.focus();
+    } else if (b.dataset.act === 'delMatch') {
+      if (!confirm(t('confirmDelMatch', { name: matchTitle(m) }))) return;
+      dbDel('matches', m.id);
+      if (editMatchId === m.id) resetMatchForm();
+    } else if (b.dataset.act === 'loadMatch') loadMatch(m);
+  };
+  // 離開原本載入的場次（換另一場或改成手動比賽）時，沒打完的場次改回「未開始」
+  function releaseLink(nextMatchId) {
+    const id = S.link?.matchId;
+    if (!id || id === nextMatchId || !dbReady()) return;
+    const old = DB.matches.find(x => x.id === id);
+    if (old && old.status === 'live') dbSet('matches', id, { status: 'scheduled' }, true);
+  }
+  // 從賽程載入：帶入隊名、顏色、賽制（每局時間等沿用目前設定）
+  function loadMatch(m) {
+    const ta = findTeam(m.teamA), tb = findTeam(m.teamB);
+    if (!ta || !tb) { alert(t('missingTeam')); return; }
+    const busy = S.log.length > 0 && S.phase !== 'matchEnd';
+    if (busy && !confirm(t('confirmLoad'))) return;
+    if (m.status === 'done' && !confirm(t('confirmReplay'))) return;
+    const cfg = { ...S.config, a: { name: teamLabel(ta), color: safeColor(ta.color) }, b: { name: teamLabel(tb), color: safeColor(tb.color) }, sets: m.sets || S.config.sets };
+    releaseLink(m.id);
+    commit(() => { S = newMatch(cfg); S.link = { matchId: m.id, code: m.code || '', a: ta.id, b: tb.id }; });
+    applyBg();
+    dbSet('matches', m.id, { status: 'live' }, true);
+    dlg.close('');
+  }
+
+  // ---------- 結果 ----------
+  $('resultTable').onclick = (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const r = DB.results.find(x => x.id === b.dataset.id); if (!r) return;
+    if (b.dataset.act === 'csvResult') {
+      matchCSV({ eventName: r.eventName, names: { a: resName(r, 'a'), b: resName(r, 'b') }, sets: r.sets || [], log: r.log || [], startedAt: r.startedAt || r.endedAt });
+    } else if (b.dataset.act === 'delResult') {
+      if (!confirm(t('confirmDelResult'))) return;
+      dbDel('results', r.id);
+      const m = r.matchId && DB.matches.find(x => x.id === r.matchId);
+      if (m && m.resultId === r.id) dbSet('matches', m.id, { status: 'scheduled', resultId: null }, true);
+    }
+  };
+  $('resSaveCurrent').onclick = saveResult;
+  $('resExportAll').onclick = () => {
+    const lines = [[t('thEnded'), t('thCode'), t('thStage'), t('sTeamA'), t('sTeamB'), t('csvSetScores'), t('thSets'), t('thTotal'), t('thWinner')]];
+    for (const r of sortedResults().reverse()) {
+      const m = r.matchId && DB.matches.find(x => x.id === r.matchId);
+      lines.push([fmtTime(r.endedAt), r.code || '', m?.stage || '', resName(r, 'a'), resName(r, 'b'),
+        (r.sets || []).map(s => `${s.a}:${s.b}`).join(' / '), `${r.setsWon?.a ?? 0}:${r.setsWon?.b ?? 0}`, `${r.goals?.a ?? 0}:${r.goals?.b ?? 0}`,
+        r.winner === 'draw' ? t('drawWord') : r.winner ? resName(r, r.winner) : '']);
+    }
+    lines.push([], [t('standings')], ['#', t('thTeam'), t('thPlayed'), t('thW'), t('thD'), t('thL'), t('thSetsFor'), t('thSetsAgainst'), t('thGF'), t('thGA'), t('thGD')]);
+    standings().forEach((v, i) => lines.push([i + 1, v.name, v.p, v.w, v.d, v.l, v.sf, v.sa, v.gf, v.ga, v.gf - v.ga]));
+    download(`${clean(SYS.eventName || t('csvFile'))}_${t('csvAllFile')}_${ymdOf(Date.now())}.csv`, toCSV(lines), 'text/csv;charset=utf-8');
+  };
+
+  // ---------- 連線、登入、備份 ----------
+  $('dbConnect').onclick = () => {
+    const cfg = parseFbConfig($('dbConfig').value);
+    if (!cfg) { alert(t('badConfig')); return; }
+    store.set(DB_KEY, cfg);
+    dbConnect(cfg);
+  };
+  $('dbForget').onclick = () => {
+    if (!confirm(t('confirmForget'))) return;
+    if (DB.user) try { DB.authM.signOut(DB.auth); } catch {}
+    try { localStorage.removeItem(DB_KEY); } catch {}
+    $('dbConfig').value = '';
+    dbDisconnect();
+  };
+  $('dbLogin').onclick = async () => {
+    const email = $('dbEmail').value.trim(), pass = $('dbPass').value;
+    if (!email || !pass) return;
+    $('dbLogin').disabled = true;
+    try { await DB.authM.signInWithEmailAndPassword(DB.auth, email, pass); $('dbPass').value = ''; }
+    catch (e) { alert(t('loginFail', { err: errText(e) })); }
+    $('dbLogin').disabled = false;
+  };
+  $('dbPass').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('dbLogin').click(); } };
+  $('dbLogout').onclick = () => DB.authM.signOut(DB.auth);
+  $('dbExport').onclick = () => {
+    const data = { app: 'drone-soccer-scoreboard', version: 1, exportedAt: new Date().toISOString(), teams: DB.teams, matches: DB.matches, results: DB.results };
+    download(`${clean(t('backupFile'))}_${ymdOf(Date.now())}.json`, JSON.stringify(data, null, 1), 'application/json');
+  };
+  $('dbImportBtn').onclick = () => $('dbImport').click();
+  $('dbImport').onchange = async (e) => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file || !dbReady()) return;
+    let data;
+    try { data = JSON.parse(await file.text()); } catch {}
+    if (!data || data.app !== 'drone-soccer-scoreboard') { alert(t('importBad')); return; }
+    const cols = ['teams', 'matches', 'results'].map(c => [c, Array.isArray(data[c]) ? data[c].filter(d => d && typeof d.id === 'string' && d.id && !d.id.includes('/')) : []]);
+    if (!confirm(t('importConfirm', { t: cols[0][1].length, m: cols[1][1].length, r: cols[2][1].length }))) return;
+    // 每批最多 400 筆
+    const ops = cols.flatMap(([c, arr]) => arr.map(d => [c, d]));
+    for (let i = 0; i < ops.length; i += 400) {
+      const batch = DB.fs.writeBatch(DB.db);
+      for (const [c, { id, ...rest }] of ops.slice(i, i + 400)) batch.set(DB.fs.doc(DB.db, c, id), rest);
+      batch.commit().catch(dbFail);
+    }
+    alert(t('importDone'));
+  };
+  if (!isDisplay) {
+    const saved = store.get(DB_KEY);
+    if (saved) { $('dbConfig').value = JSON.stringify(saved, null, 2); dbConnect(saved); }
+  }
+
+  dlg.querySelectorAll('.dlgDone').forEach(b => { b.onclick = () => dlg.close(''); });
+
   // ---------- 事件 ----------
   const openDisplay = () => window.open(location.pathname + '?view=display', 'drone-score-display', 'width=1280,height=720');
   $('btnLang').onclick = () => { SYS.lang = SYS.lang === 'zh' ? 'en' : 'zh'; saveSys(); };
@@ -1206,8 +1802,12 @@
       save(); render(); applyBg();
     };
     $('btnExport').onclick = exportCSV;
-    $('btnSetup').onclick = openSetup;
-    $('btnNew').onclick = () => { if (confirm(t('confirmNew'))) commit(() => { S = newMatch(S.config); }); };
+    $('btnSetup').onclick = () => openSetup(['teams', 'schedule', 'results'].includes(activeTab) ? 'match' : null);
+    $('btnSchedule').onclick = () => openSetup('schedule');
+    $('dbBadge').onclick = () => openSetup('system');
+    $('dbBadge').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSetup('system'); } };
+    // 新比賽：同一場重打，保留與賽程的連結
+    $('btnNew').onclick = () => { if (confirm(t('confirmNew'))) commit(() => { const link = S.link; S = newMatch(S.config); S.link = link; }); };
     $('btnDisplay').onclick = openDisplay;
 
     document.addEventListener('keydown', (e) => {
