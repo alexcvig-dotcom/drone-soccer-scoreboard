@@ -80,6 +80,27 @@
     box-shadow: 0 0 16px color-mix(in srgb, var(--c) 45%, transparent); }
   .team .btns .goal:hover:not(:disabled) { background: color-mix(in srgb, var(--c) 85%, #fff); border-color: var(--c); }
   .team .btns2 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .team .sub { margin-top: 10px; font-size: 12px; color: var(--muted); text-align: left; }
+  .team .sub + .btns2 { margin-top: 4px; }
+  .team .btns2 button { padding: 8px 6px; font-size: 14px; }
+  .team .pk .miss { display: inline-block; color: var(--muted); font-size: .8em; }
+  .team .meta .cardsum span { white-space: nowrap; }
+  .team.kicking { box-shadow: 0 0 0 4px var(--c), 0 0 36px color-mix(in srgb, var(--c) 60%, transparent); }
+  .kindlabel { font-size: 13px; color: var(--muted); letter-spacing: .08em; }
+  .kindlabel:empty { display: none; }
+  #coinRow[hidden] { display: none; }
+  td.cards { white-space: nowrap; font-size: 14px; }
+  #cardDlg { width: min(560px, 96vw); }
+  #cardDlg .cgroup { margin-bottom: 12px; }
+  #cardDlg .cgroup h4 { margin: 0 0 6px; font-size: 14px; color: var(--muted); }
+  #cardDlg .cgroup .row button { font-size: 14px; padding: 7px 10px; text-align: left; }
+  .tborder { display: flex; flex-direction: column; gap: 6px; }
+  .tborder .row { gap: 6px; }
+  .tborder .row button { padding: 2px 10px; }
+  .tborder .num { font-family: var(--mono); color: var(--muted); width: 1.2em; }
+  .grp-title { margin: 10px 0 2px; font-weight: 700; }
+  .qual { color: var(--ok); font-size: 12px; margin-left: 6px; }
+  .tie { color: var(--warn); font-size: 12px; margin-left: 6px; }
   .team .btns3 { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-top: 8px; }
   .team .btns3 .pk-goal { border-color: var(--c); color: #fff; background: color-mix(in srgb, var(--c) 28%, var(--panel2)); font-weight: 700; }
   /* 待執行罰球：分數下方足球圖示 */
@@ -239,6 +260,8 @@
   body.display .team .pk .more { color: #fff; text-shadow: 0 0 .4em var(--c); }
   body.display .team .meta { font-size: 1.6vw; gap: 2vw; color: rgba(255,255,255,.6); }
   body.display .team .meta b { color: #fff; font-size: 1.9vw; }
+  body.display .team.kicking { box-shadow: 0 0 0 .4vw var(--c), 0 0 5vw var(--c); }
+  body.display .kindlabel { font-size: 1.3vw; color: rgba(255,255,255,.7); }
 
   body.display .center { min-width: 23vw; padding: 1.6vw 2vw; gap: .8vw; border-radius: 22px; border: 1px solid rgba(255,255,255,.14);
     background: linear-gradient(180deg, rgba(10,12,28,.72), rgba(4,5,14,.62)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
@@ -316,6 +339,7 @@
     <div class="center">
       <img class="center-logo" id="logoDisp" alt="">
       <div class="setlabel" id="setLabel"></div>
+      <div class="kindlabel" id="kindLabel"></div>
       <div class="clock" id="clock">03:00</div>
       <div class="phase" id="phase"></div>
       <div class="row ctrl" style="justify-content:center">
@@ -326,6 +350,10 @@
         <button id="btnClockMinus" data-i18n="minus10"></button>
         <button id="btnClockPlus" data-i18n="plus10"></button>
         <button id="btnNextSet" data-i18n="nextSet"></button>
+      </div>
+      <div class="row ctrl" id="coinRow" style="justify-content:center" hidden>
+        <button id="btnCoinA" class="primary"></button>
+        <button id="btnCoinB" class="primary"></button>
       </div>
     </div>
 
@@ -357,18 +385,25 @@
   <div class="score" data-f="score">0</div>
   <div class="pk" data-f="pk"></div>
   <div class="meta">
-    <span><span data-i18n="foulAtt"></span> <b data-f="foulAtt">0</b></span>
-    <span><span data-i18n="foulDef"></span> <b data-f="foulDef">0</b></span>
-    <span><span data-i18n="timeoutsLeft"></span> <b data-f="timeouts">0</b></span>
+    <span><span data-i18n="onField"></span> <b data-f="field">5/5</b></span>
+    <span><span data-i18n="foulsLbl"></span> <b data-f="fouls">0</b></span>
+    <span class="cardsum" data-f="cards"></span>
+    <span class="ctrl"><span data-i18n="toLbl"></span> <b data-f="to"></b></span>
   </div>
   <div class="ctrl">
     <div class="btns">
       <button class="goal" data-act="goal" data-i18n="goal"></button>
       <button data-act="minus">−1</button>
     </div>
+    <div class="sub" data-i18n="foulHint"></div>
     <div class="btns2">
-      <button data-act="foulAtt" data-i18n="foulAttBtn"></button>
-      <button data-act="foulDef" data-i18n="foulDefBtn"></button>
+      <button data-act="foul_early" data-i18n="f_early"></button>
+      <button data-act="foul_ret" data-i18n="f_ret"></button>
+      <button data-act="foul_ring" data-i18n="f_ring"></button>
+    </div>
+    <div class="btns2">
+      <button data-act="card" data-i18n="cardBtn"></button>
+      <button data-act="crash" data-i18n="crashBtn"></button>
       <button data-act="timeout" data-i18n="timeout"></button>
     </div>
     <div class="btns3">
@@ -377,6 +412,14 @@
     </div>
   </div>
 </template>
+
+<!-- 判罰（警告／黃牌／紅牌） -->
+<dialog id="cardDlg">
+  <h3 id="cardTitle" style="margin-top:0"></h3>
+  <div id="cardBody"></div>
+  <p class="hint" data-i18n="cardHint"></p>
+  <div class="row" style="justify-content:flex-end"><button type="button" id="cardCancel" data-i18n="cancel"></button></div>
+</dialog>
 
 <dialog id="setupDlg">
   <div class="tabs" role="tablist">
@@ -403,13 +446,22 @@
         <option value="5" data-i18n="sets5"></option>
       </select>
       <label data-i18n="setSeconds"></label><input name="setSeconds" type="number" min="10" step="10">
-      <label data-i18n="timeoutsPerTeam"></label><input name="timeouts" type="number" min="0" max="5">
-      <label data-i18n="timeoutSeconds"></label><input name="timeoutSeconds" type="number" min="10" step="5">
-      <label data-i18n="tieRule"></label>
-      <select name="tieRule">
-        <option value="draw" data-i18n="tieDraw"></option>
-        <option value="golden" data-i18n="tieGolden"></option>
+      <label data-i18n="playersLbl"></label>
+      <select name="players"><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
+      <label data-i18n="kickSecondsLbl"></label><input name="kickSeconds" type="number" min="5" max="60">
+      <h3 data-i18n="matchKindSec"></h3>
+      <label data-i18n="kindLbl"></label>
+      <select name="kind">
+        <option value="group" data-i18n="kindGroupOpt"></option>
+        <option value="knockout" data-i18n="kindKnockoutOpt"></option>
       </select>
+      <label data-i18n="groupLbl"></label><input name="group" maxlength="10" data-i18n-ph="groupPh">
+      <label data-i18n="tbLbl"></label>
+      <div>
+        <div class="tborder" id="tbOrder"></div>
+        <p class="hint" data-i18n="tbHint" style="margin:6px 0 0"></p>
+      </div>
+      <label data-i18n="soKicksLbl"></label><input name="shootoutKicks" type="number" min="1" max="10">
     </div>
     <p class="hint" data-i18n="settingsHint"></p>
     <div class="row" style="justify-content:flex-end">
@@ -452,6 +504,13 @@
       <label data-i18n="sTime"></label><input name="time" type="datetime-local">
       <label data-i18n="sVenue"></label><input name="venue" maxlength="40">
       <label data-i18n="sStage"></label><input name="stage" maxlength="30" list="stageList" data-i18n-ph="sStagePh">
+      <label data-i18n="kindLbl"></label>
+      <select name="kind">
+        <option value="" data-i18n="kindAutoOpt"></option>
+        <option value="group" data-i18n="kindGroupOpt"></option>
+        <option value="knockout" data-i18n="kindKnockoutOpt"></option>
+      </select>
+      <label data-i18n="groupLbl"></label><input name="group" maxlength="10" data-i18n-ph="groupPh">
       <label data-i18n="sTeamA"></label><select name="teamA" required></select>
       <label data-i18n="sTeamB"></label><select name="teamB" required></select>
       <label data-i18n="sFormat"></label>
@@ -477,8 +536,9 @@
       <p class="hint warn" data-i18n="unsavedHint"></p>
       <button type="button" id="resSaveCurrent" data-i18n="saveCurrent"></button>
     </div>
-    <div class="dbsub" data-i18n="standings"></div>
-    <div class="dbtable"><table id="standTable"></table></div>
+    <div class="row dbhead"><div class="dbsub" data-i18n="standings"></div><label class="evfilter"><span data-i18n="evFilter"></span> <select id="resEvFilter"></select></label></div>
+    <p class="hint" data-i18n="standHint" style="margin:4px 0 0"></p>
+    <div class="dbtable" id="standTable"></div>
     <div class="dbsub" data-i18n="resultList"></div>
     <div class="dbtable"><table id="resultTable"></table></div>
     <div class="row" style="justify-content:flex-end">
@@ -611,8 +671,7 @@
       foulAtt: '進攻犯規', foulDef: '防守犯規', foulAttBtn: '進攻犯規', foulDefBtn: '防守犯規',
       pkGoalBtn: '⚽ 罰球進 +1', pkMissBtn: '罰球未進', pkTitle: '待執行罰球 {n} 次',
       thFoulAtt: '進攻犯規', thFoulDef: '防守犯規',
-      goal: '⚽ 得分 +1', timeout: '暫停',
-      start: '▶ 開始', pause: '⏸ 暫停', resume: '▶ 繼續', endTimeoutBtn: '▶ 結束暫停',
+      goal: '⚽ 得分 +1',       start: '▶ 開始', pause: '⏸ 暫停', resume: '▶ 繼續', endTimeoutBtn: '▶ 結束暫停',
       endSet: '結束本局', minus10: '−10 秒', plus10: '+10 秒', nextSet: '下一局 ▶',
       setScores: '各局比分', matchLog: '比賽紀錄', noLog: '尚無紀錄',
       hotkeys: '快捷鍵：<kbd>空白</kbd> 開始/暫停　<kbd>Q</kbd>/<kbd>A</kbd> 左隊 +1/−1　<kbd>P</kbd>/<kbd>L</kbd> 右隊 +1/−1　<kbd>F</kbd> 全螢幕　<kbd>⌘/Ctrl+Z</kbd> 復原',
@@ -634,14 +693,10 @@
       bgGrid: '科技網格', bgAnim: '動態光效', sound: '提示音效', done: '完成',
       sysHint: '系統設定會立即套用並保存，不影響目前比賽。', imgTooBig: '圖片太大，無法儲存，請改用較小的圖片。',
       teamA: '紅隊', teamB: '藍隊',
-      ph_ready: '準備中', ph_running: '比賽進行中', ph_paused: '暫停', ph_timeout: '隊伍暫停',
-      ph_overtime: '黃金進球延長', ph_pk: '時間到・執行剩餘罰球', ph_setEnd: '本局結束', ph_matchEnd: '比賽結束',
-      timeoutPhase: '{team} 暫停中（比賽時間 {time}）',
-      singleSet: '單局決勝', setOf: '第 {n} / {total} 局', otSuffix: '（延長）', otClock: '延長',
+      ph_ready: '準備中', ph_running: '比賽進行中', ph_paused: '暫停',       ph_overtime: '黃金進球延長', ph_setEnd: '本局結束', ph_matchEnd: '比賽結束',
+            singleSet: '單局決勝', setOf: '第 {n} / {total} 局', otSuffix: '（延長）', otClock: '延長',
       bannerDraw: '🤝 比賽結束：雙方平手', bannerWin: '🏆 {team} 獲勝！勝局 {wa} : {wb}',
-      bannerSetDraw: '第 {n} 局和局', bannerSetWin: '第 {n} 局 {team} 勝', bannerGolden: '⚡ 黃金進球！先得分者贏得本局',
-      bannerPk: '⚽ 時間到・執行剩餘罰球',
-      thTeam: '隊伍', thSet: '第{n}局', thTotal: '總分', thSets: '勝局', logSet: '第{n}局',
+      bannerSetDraw: '第 {n} 局和局', bannerSetWin: '第 {n} 局 {team} 勝',             thTeam: '隊伍', thSet: '第{n}局', thTotal: '總分', thSets: '勝局', logSet: '第{n}局',
       confirmEndSet: '確定結束本局？', confirmEndPk: '仍有罰球未執行，確定放棄並直接結束本局？',
       confirmNew: '確定開始新比賽？目前紀錄將清除（可先匯出）。',
       csvEvent: '賽事', csvSet: '局', csvClock: '比賽時間', csvTime: '時刻', csvType: '類型', csvTeam: '隊伍', csvDesc: '說明',
@@ -651,9 +706,7 @@
       L_foulAtt: '{team} 進攻犯規（本局第 {k} 次），{opp} 獲得一次罰球',
       L_foulDef: '{team} 防守犯規（本局第 {k} 次），{opp} 獲得一次罰球',
       L_pkGoal: '{team} 罰球進球（{a} : {b}）', L_pkMiss: '{team} 罰球未進',
-      L_pkPhase: '時間到，尚有罰球未執行，罰完後結束本局',
-      L_timeout: '{team} 請求暫停（剩 {k} 次）', L_timeoutEnd: '暫停結束',
-      L_golden: '第 {n} 局平手 {a}:{b}，進入黃金進球延長',
+                  L_golden: '第 {n} 局平手 {a}:{b}，進入黃金進球延長',
       L_setWin: '第 {n} 局結束：{team} 勝（{a} : {b}）', L_setDraw: '第 {n} 局結束：和局（{a} : {b}）',
       L_matchDraw: '比賽結束：雙方平手', L_matchWin: '比賽結束：{team} 獲勝！（勝局 {wa} : {wb}）',
       L_timeUp: '時間到',
@@ -708,7 +761,49 @@
       impBadColor: '看不懂顏色「{v}」，改用自動配色', impAmbig: '有多支隊伍叫「{name}」，請改用中文隊名',
       tplTeams: '隊伍匯入範本', tplMatches: '賽程匯入範本', tplEvent: '2026 範例盃',
       tplT1: ['飛鷹隊', 'Eagles', '紅', '範例國小', '王小明、李小華', ''], tplT2: ['雷霆隊', 'Thunder', '#2f8cff', '範例國中', '陳大文、林小美', '新隊伍'],
-      tplM1: ['A1', '2026/12/05 09:00', '主場', '預賽', '飛鷹隊', '雷霆隊', '3'], tplM2: ['A2', '2026/12/05 09:30', '主場', '預賽', '雷霆隊', '飛鷹隊', '1'],
+      tplM1: ['A1', '2026/12/05 09:00', '主場', '預賽', '飛鷹隊', '雷霆隊', '3', 'A', '小組賽'], tplM2: ['F1', '2026/12/06 15:00', '主場', '決賽', '雷霆隊', '飛鷹隊', '3', '', '淘汰賽'],
+      // F9A 法規：犯規、判罰、場上人數、罰球、決勝、戰績
+      onField: '場上', foulsLbl: '犯規', toLbl: '前鋒暫停', toAvail: '可用', toUsed: '已用',
+      foulHint: '犯規 → 對方累計一次罰球（本局時間到後執行）',
+      f_early: '搶先起飛', f_ret: '進球後未回防', f_ring: '環內防守',
+      r_f_early: '搶先起飛', r_f_ret: '進球後未回到己方半場', r_f_ring: '非前鋒在己方球門環內防守',
+      cardBtn: '🟨 判罰…', crashBtn: '💥 墜毀退場', timeout: '⏸ 前鋒暫停',
+      cardWarn: '警告', cardYellow: '黃牌', cardRed: '紅牌', cardTitle: '{team} 判罰',
+      cardHint: '點原因就直接判。同一原因第 2 次警告自動變黃牌；同一場第 2 張黃牌自動變紅牌。判罰只在這一場有效。',
+      cg_warn: '⚠️ 警告', cg_yellow: '🟨 黃牌（一名選手本局退場）', cg_red: '🟥 紅牌（一名選手整場退場）',
+      r_c_area: '非上場人員進入球員區', r_c_conduct: '輕微不文明言行', r_c_delay: '拖延開始', r_c_move: '起飛前移動（未離地）',
+      r_c_touchGround: '非蓄意碰撞地面上的球', r_c_touchPerson: '非蓄意碰觸人員',
+      r_c_change: '局中替換選手', r_c_conductMajor: '嚴重不文明言行', r_c_manip: '局中蓄意用手操控球',
+      r_c_hitGround: '蓄意撞擊地面上的球', r_c_hitPerson: '蓄意撞擊人員',
+      r_c_unregistered: '未登錄選手上場', r_c_conductSevere: '極度惡劣言行', r_c_danger: '危險飛行',
+      r_c_twoWarn: '同一原因警告兩次', r_c_twoYellow: '累計兩張黃牌',
+      how_shootout: '點球大戰', how_golden: '黃金進球延長賽', how_coin: '擲硬幣',
+      tbShort_golden: '延長', tbShort_shootout: '點球', tbShort_coin: '擲硬幣',
+      tbLabel_shootout: '點球大戰（每隊 {n} 球）', tbLabel_golden: '黃金進球延長賽', tbLabel_coin: '擲硬幣決勝',
+      kindGroup: '小組賽', kindKnockout: '淘汰賽', kindGroupOpt: '小組賽（可以平手）', kindKnockoutOpt: '淘汰賽（必須分出勝負）', kindAutoOpt: '自動（依階段判斷）',
+      kindLbl: '比賽類型', groupLbl: '組別', groupPh: '例如 A', matchKindSec: '比賽類型與平手處理',
+      playersLbl: '每隊上場人數', kickSecondsLbl: '每次罰球時間（秒）', tbLbl: '淘汰賽整場平手時', soKicksLbl: '點球大戰每隊球數',
+      tbHint: '勾選要用的方式，用 ↑↓ 調整順序。全部用完還是平手，就擲硬幣決定。',
+      kickBtn: '▶ 執行罰球：{team}', kickingBtn: '罰球中…', coinWinBtn: '🪙 {team} 勝出',
+      ph_timeout: '前鋒更換暫停', ph_pk: '時間到・待執行罰球（下一球：{team}）', ph_kick: '罰球中：{team}',
+      ph_soKick: '點球大戰：{team} 第 {n}/{total} 球', ph_shootout: '點球大戰（下一球：{team}）', ph_coin: '擲硬幣決定勝負',
+      timeoutPhase: '{team} 前鋒更換暫停（比賽時間 {time}）',
+      bannerWinTb: '🏆 {team} 獲勝！勝局 {wa} : {wb}（{how}）', bannerShootout: '⚽ 點球大戰（每隊 {n} 球）', bannerCoin: '🪙 擲硬幣決定勝負',
+      bannerPk: '⚽ 時間到・執行罰球', bannerTimeout: '⏸ {team} 前鋒更換暫停', bannerGolden: '⚡ 黃金進球延長賽：先進球者獲勝',
+      thFouls: '犯規', thCards: '判罰', thPts: '積分',
+      L_foul: '{team} 犯規：{r}（本局第 {k} 次），{opp} 累計一次罰球',
+      L_crash: '{team} 無人機墜毀退場，場上剩 {n}/{total} 人',
+      L_pkPhase: '時間到，開始執行罰球（左隊 {a} 次、右隊 {b} 次）', L_kickStart: '{team} 開始罰球',
+      L_soStart: '點球大戰：{team} 第 {n}/{total} 球', L_soGoal: '{team} 點球進（{a} : {b}）', L_soMiss: '{team} 點球未進（{a} : {b}）', L_soTie: '點球大戰平手 {a} : {b}',
+      L_timeout: '{team} 前鋒更換暫停', L_timeoutEnd: '暫停結束',
+      L_warn: '{team} 警告：{r}（同原因第 {k} 次）', L_yellow: '{team} 黃牌：{r}，一名選手本局退場（場上 {n}/{total}）',
+      L_yellow2: '{team} 第 2 張黃牌：{r}', L_red: '{team} 紅牌：{r}，一名選手整場退場（場上 {n}/{total}）',
+      L_goldenStart: '黃金進球延長賽開始', L_goldenNone: '延長賽沒有進球',
+      L_matchWinTb: '比賽結束：{team} 以{how}獲勝（勝局 {wa} : {wb}）', L_tbStart: '三局結束勝局 {wa} : {wb} 平手，進入決勝',
+      L_tb_shootout: '進行點球大戰（每隊 {n} 球）', L_tb_golden: '進行黃金進球延長賽', L_tb_coin: '擲硬幣決定勝負', L_coinWin: '{team} 擲硬幣勝出',
+      noStandings: '尚無小組賽結果。', groupName: '{g} 組', groupNone: '未分組', qualified: '晉級', needShootout: '同分，需加賽點球決戰',
+      standHint: '只計算小組賽：勝 3 分、和 1 分、負 0 分；依 積分 → 淨勝球 → 總進球 排名，每組前兩名晉級。',
+      csvHow: '決勝方式', csvNote: '備註', impBadKind: '看不懂比賽類型「{v}」（請填 小組賽 或 淘汰賽）',
       importBad: '這不是本系統的備份檔。', importDone: '匯入完成。', resultSaved: '✓ 結果已存入資料庫', backupFile: '計分資料庫備份',
     },
     en: {
@@ -720,8 +815,7 @@
       foulAtt: 'Att. fouls', foulDef: 'Def. fouls', foulAttBtn: 'Attacking Foul', foulDefBtn: 'Defensive Foul',
       pkGoalBtn: '⚽ PK Scored +1', pkMissBtn: 'PK Missed', pkTitle: '{n} penalty kick(s) pending',
       thFoulAtt: 'Att. fouls', thFoulDef: 'Def. fouls',
-      goal: '⚽ Goal +1', timeout: 'Timeout',
-      start: '▶ Start', pause: '⏸ Pause', resume: '▶ Resume', endTimeoutBtn: '▶ End Timeout',
+      goal: '⚽ Goal +1',       start: '▶ Start', pause: '⏸ Pause', resume: '▶ Resume', endTimeoutBtn: '▶ End Timeout',
       endSet: 'End Set', minus10: '−10 s', plus10: '+10 s', nextSet: 'Next Set ▶',
       setScores: 'Set Scores', matchLog: 'Match Log', noLog: 'No events yet',
       hotkeys: 'Shortcuts: <kbd>Space</kbd> start/pause　<kbd>Q</kbd>/<kbd>A</kbd> left +1/−1　<kbd>P</kbd>/<kbd>L</kbd> right +1/−1　<kbd>F</kbd> fullscreen　<kbd>⌘/Ctrl+Z</kbd> undo',
@@ -743,14 +837,10 @@
       bgGrid: 'Tech grid', bgAnim: 'Animated light', sound: 'Sound cues', done: 'Done',
       sysHint: 'System settings apply and save immediately without affecting the current match.', imgTooBig: 'Image too large to save. Please use a smaller image.',
       teamA: 'Red', teamB: 'Blue',
-      ph_ready: 'Ready', ph_running: 'In Play', ph_paused: 'Paused', ph_timeout: 'Team Timeout',
-      ph_overtime: 'Golden Goal', ph_pk: 'Time up · Penalty kicks', ph_setEnd: 'Set Over', ph_matchEnd: 'Match Over',
-      timeoutPhase: '{team} timeout (game clock {time})',
-      singleSet: 'Single Set', setOf: 'Set {n} of {total}', otSuffix: ' (OT)', otClock: 'OT',
+      ph_ready: 'Ready', ph_running: 'In Play', ph_paused: 'Paused',       ph_overtime: 'Golden Goal', ph_setEnd: 'Set Over', ph_matchEnd: 'Match Over',
+            singleSet: 'Single Set', setOf: 'Set {n} of {total}', otSuffix: ' (OT)', otClock: 'OT',
       bannerDraw: '🤝 Match over: Draw', bannerWin: '🏆 {team} wins! Sets {wa} : {wb}',
-      bannerSetDraw: 'Set {n} drawn', bannerSetWin: 'Set {n} to {team}', bannerGolden: '⚡ Golden goal! Next goal wins the set',
-      bannerPk: '⚽ Time up · Remaining penalty kicks',
-      thTeam: 'Team', thSet: 'S{n}', thTotal: 'Total', thSets: 'Sets', logSet: 'S{n}',
+      bannerSetDraw: 'Set {n} drawn', bannerSetWin: 'Set {n} to {team}',             thTeam: 'Team', thSet: 'S{n}', thTotal: 'Total', thSets: 'Sets', logSet: 'S{n}',
       confirmEndSet: 'End the current set?', confirmEndPk: 'Penalty kicks are still pending. Skip them and end the set now?',
       confirmNew: 'Start a new match? Current records will be cleared (export first if needed).',
       csvEvent: 'Event', csvSet: 'Set', csvClock: 'Game clock', csvTime: 'Time', csvType: 'Type', csvTeam: 'Team', csvDesc: 'Description',
@@ -760,9 +850,7 @@
       L_foulAtt: '{team} attacking foul (#{k} this set), {opp} awarded a penalty kick',
       L_foulDef: '{team} defensive foul (#{k} this set), {opp} awarded a penalty kick',
       L_pkGoal: '{team} scores penalty kick ({a} : {b})', L_pkMiss: '{team} misses penalty kick',
-      L_pkPhase: 'Time up with penalty kicks pending; set ends after they are taken',
-      L_timeout: '{team} timeout ({k} left)', L_timeoutEnd: 'Timeout over',
-      L_golden: 'Set {n} tied {a}:{b}, golden goal overtime',
+                  L_golden: 'Set {n} tied {a}:{b}, golden goal overtime',
       L_setWin: 'Set {n} over: {team} wins ({a} : {b})', L_setDraw: 'Set {n} over: draw ({a} : {b})',
       L_matchDraw: 'Match over: draw', L_matchWin: 'Match over: {team} wins! (sets {wa} : {wb})',
       L_timeUp: 'Time up',
@@ -817,7 +905,49 @@
       impBadColor: 'Cannot read color "{v}"; using an automatic color', impAmbig: 'Several teams are named "{name}"; use the Chinese name',
       tplTeams: 'TeamImportTemplate', tplMatches: 'ScheduleImportTemplate', tplEvent: '2026 Sample Cup',
       tplT1: ['飛鷹隊', 'Eagles', 'red', 'Sample Elementary', 'Ming Wang; Hua Lee', ''], tplT2: ['雷霆隊', 'Thunder', '#2f8cff', 'Sample Junior High', 'David Chen; May Lin', 'New team'],
-      tplM1: ['A1', '2026/12/05 09:00', 'Main field', 'Group', 'Eagles', 'Thunder', '3'], tplM2: ['A2', '2026/12/05 09:30', 'Main field', 'Group', 'Thunder', 'Eagles', '1'],
+      tplM1: ['A1', '2026/12/05 09:00', 'Main field', 'Group', 'Eagles', 'Thunder', '3', 'A', 'Group'], tplM2: ['F1', '2026/12/06 15:00', 'Main field', 'Final', 'Thunder', 'Eagles', '3', '', 'Knockout'],
+      // F9A rules: fouls, cards, players on field, penalties, tie-breaks, standings
+      onField: 'On field', foulsLbl: 'Fouls', toLbl: 'Striker T/O', toAvail: 'available', toUsed: 'used',
+      foulHint: 'Foul → opponent gets a penalty shot (taken after time is up)',
+      f_early: 'Early start', f_ret: 'No return', f_ring: 'Ring defence',
+      r_f_early: 'early start', r_f_ret: 'not returning to own half after scoring', r_f_ring: 'non-striker defending inside own goal ring',
+      cardBtn: '🟨 Penalty…', crashBtn: '💥 Crashed out', timeout: '⏸ Striker T/O',
+      cardWarn: 'Warnings', cardYellow: 'Yellow', cardRed: 'Red', cardTitle: '{team}: penalty',
+      cardHint: 'Click a reason to give it. A 2nd warning for the same reason becomes a yellow card; a 2nd yellow in the match becomes a red card. Penalties expire after the match.',
+      cg_warn: '⚠️ Warning', cg_yellow: '🟨 Yellow card (one player out for the set)', cg_red: '🟥 Red card (one player out for the match)',
+      r_c_area: 'unauthorised person in players area', r_c_conduct: 'minor uncivilised conduct', r_c_delay: 'delaying the start', r_c_move: 'movement before start signal',
+      r_c_touchGround: 'unintentional contact with ball on ground', r_c_touchPerson: 'unintentional contact with a person',
+      r_c_change: 'changing a player during a set', r_c_conductMajor: 'major uncivilised conduct', r_c_manip: 'intentional manipulation of a ball',
+      r_c_hitGround: 'intentional contact with ball on ground', r_c_hitPerson: 'intentional contact with a person',
+      r_c_unregistered: 'unregistered player', r_c_conductSevere: 'severe uncivilised conduct', r_c_danger: 'dangerous flying',
+      r_c_twoWarn: 'two warnings for the same reason', r_c_twoYellow: 'two yellow cards',
+      how_shootout: 'penalty shootout', how_golden: 'golden-goal overtime', how_coin: 'coin toss',
+      tbShort_golden: 'OT', tbShort_shootout: 'PSO', tbShort_coin: 'Coin',
+      tbLabel_shootout: 'Penalty shootout ({n} each)', tbLabel_golden: 'Golden-goal overtime', tbLabel_coin: 'Coin toss',
+      kindGroup: 'Group stage', kindKnockout: 'Knockout', kindGroupOpt: 'Group stage (draws allowed)', kindKnockoutOpt: 'Knockout (must have a winner)', kindAutoOpt: 'Auto (from stage)',
+      kindLbl: 'Match type', groupLbl: 'Group', groupPh: 'e.g. A', matchKindSec: 'Match type & tie-break',
+      playersLbl: 'Active players per team', kickSecondsLbl: 'Penalty shot time (sec)', tbLbl: 'Tied knockout match', soKicksLbl: 'Shootout kicks per team',
+      tbHint: 'Tick the methods to use and order them with ↑↓. If still tied after all of them, a coin toss decides.',
+      kickBtn: '▶ Take penalty: {team}', kickingBtn: 'Penalty in progress…', coinWinBtn: '🪙 {team} wins',
+      ph_timeout: 'Striker timeout', ph_pk: 'Time up · Penalty shots (next: {team})', ph_kick: 'Penalty shot: {team}',
+      ph_soKick: 'Shootout: {team} kick {n}/{total}', ph_shootout: 'Penalty shootout (next: {team})', ph_coin: 'Coin toss',
+      timeoutPhase: '{team} striker timeout (game clock {time})',
+      bannerWinTb: '🏆 {team} wins! Sets {wa} : {wb} ({how})', bannerShootout: '⚽ Penalty shootout ({n} each)', bannerCoin: '🪙 Coin toss decides the match',
+      bannerPk: '⚽ Time up · Penalty shots', bannerTimeout: '⏸ {team} striker timeout', bannerGolden: '⚡ Golden goal: next goal wins the match',
+      thFouls: 'Fouls', thCards: 'Cards', thPts: 'Pts',
+      L_foul: '{team} foul: {r} (#{k} this set), {opp} gets a penalty shot',
+      L_crash: '{team} drone crashed out, {n}/{total} on field',
+      L_pkPhase: 'Time up, penalty shots now (left {a}, right {b})', L_kickStart: '{team} takes a penalty shot',
+      L_soStart: 'Shootout: {team} kick {n}/{total}', L_soGoal: '{team} scores ({a} : {b})', L_soMiss: '{team} misses ({a} : {b})', L_soTie: 'Shootout tied {a} : {b}',
+      L_timeout: '{team} striker timeout', L_timeoutEnd: 'Timeout over',
+      L_warn: '{team} warning: {r} (#{k} for this reason)', L_yellow: '{team} yellow card: {r}, one player out for the set ({n}/{total} on field)',
+      L_yellow2: '{team} second yellow card: {r}', L_red: '{team} red card: {r}, one player out for the match ({n}/{total} on field)',
+      L_goldenStart: 'Golden-goal overtime started', L_goldenNone: 'No goal in overtime',
+      L_matchWinTb: 'Match over: {team} wins by {how} (sets {wa} : {wb})', L_tbStart: 'Sets tied {wa} : {wb} after regular sets, tie-break',
+      L_tb_shootout: 'Penalty shootout ({n} each)', L_tb_golden: 'Golden-goal overtime', L_tb_coin: 'Coin toss', L_coinWin: '{team} wins the coin toss',
+      noStandings: 'No group-stage results yet.', groupName: 'Group {g}', groupNone: 'No group', qualified: 'Qualified', needShootout: 'Tied: penalty shootout needed',
+      standHint: 'Group-stage matches only: win 3, draw 1, loss 0; ranked by points → goal difference → goals scored. Top two of each group qualify.',
+      csvHow: 'Decided by', csvNote: 'Note', impBadKind: 'Unknown match type "{v}" (use Group or Knockout)',
       importBad: 'This is not a backup file from this scoreboard.', importDone: 'Import complete.', resultSaved: '✓ Result saved', backupFile: 'ScoreboardBackup',
     },
   };
@@ -909,14 +1039,36 @@
   document.addEventListener('webkitfullscreenchange', updateFSLabels);
 
   // ---------- 比賽狀態 Match state ----------
+  // 依 FAI F9A 2026 法規：每場 3 局、每局 3 分鐘；局平手就是平手；整場平手時淘汰賽依設定順序分勝負
+  const TB_METHODS = ['shootout', 'golden', 'coin'];
   const defaultConfig = () => ({
     a: { name: '', color: '#ff3b5c' },   // 空名稱 = 依語言顯示預設名稱
     b: { name: '', color: '#2f8cff' },
-    sets: 3, setSeconds: 180, timeouts: 1, timeoutSeconds: 60,
-    tieRule: 'draw',
+    sets: 3, setSeconds: 180,
+    players: 5,                          // 每隊上場人數（3～5，主辦方公告）
+    kind: 'group',                       // group 小組賽（可平手）｜knockout 淘汰賽（必須分勝負）
+    group: '',                           // 組別（A、B…）
+    tiebreak: TB_METHODS.map(m => ({ m, on: true })),   // 淘汰賽整場平手的決勝順序
+    shootoutKicks: 3,                    // 點球大戰每隊幾球
+    kickSeconds: 10,                     // 每次罰球限時（秒）
   });
-  // foul：各隊本局進攻/防守犯規次數；pk：各隊待執行的罰球數（對方犯規而獲得）
-  const newSet = () => ({ a: 0, b: 0, foul: { a: { att: 0, def: 0 }, b: { att: 0, def: 0 } }, pk: { a: 0, b: 0 }, winner: null, overtime: false });
+  // 犯規原因（F9A.9.1，皆判對方一次罰球）
+  const FOULS = ['early', 'ret', 'ring'];
+  // 警告、黃牌、紅牌原因（F9A.9.2～9.4）
+  const CARD_REASONS = {
+    warn: ['area', 'conduct', 'delay', 'move', 'touchGround', 'touchPerson'],
+    yellow: ['change', 'conductMajor', 'manip', 'hitGround', 'hitPerson'],
+    red: ['unregistered', 'conductSevere', 'danger'],
+  };
+  // foul：各隊本局各原因犯規次數；pk：各隊待執行的罰球數（對方犯規而獲得）
+  // out：本局退場人數（墜毀、黃牌）；to：本局是否已用前鋒更換暫停；tb：'golden' = 黃金進球延長賽
+  const newSet = (tb = null) => ({
+    a: 0, b: 0,
+    foul: { a: { early: 0, ret: 0, ring: 0 }, b: { early: 0, ret: 0, ring: 0 } },
+    pk: { a: 0, b: 0 }, out: { a: 0, b: 0 }, to: { a: false, b: false },
+    winner: null, tb,
+  });
+  const newCards = () => ({ warn: {}, yellow: 0, red: 0 });
   function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   const newMatch = (cfg = defaultConfig()) => ({
     id: newId(),         // 這場比賽的編號，存結果時使用
@@ -925,28 +1077,50 @@
     config: cfg,
     setIndex: 0,
     sets: [newSet()],
-    // phase: ready | running | paused | timeout | overtime | pk | setEnd | matchEnd
+    // phase: ready | running | paused | timeout | pk | kick | setEnd | shootout | coin | matchEnd
     phase: 'ready',
     remaining: cfg.setSeconds * 1000,
     endAt: null,
-    timeoutTeam: null, timeoutEndAt: null, resumePhase: null,
-    timeoutsLeft: { a: cfg.timeouts, b: cfg.timeouts },
+    timeoutTeam: null, toStart: null, resumePhase: null,
+    cards: { a: newCards(), b: newCards() },
+    kick: null,          // 罰球進行中：{ team, mode: 'pk'|'so', endAt, beeped }
+    lastKick: null,
+    tb: null,            // 整場平手決勝：{ step, cur, so: { a: [], b: [] }, how }
     matchWinner: null,
     log: [],
     startedAt: Date.now(),
   });
+  function normConfig(c) {
+    const d = defaultConfig();
+    c = { ...d, ...(c || {}), a: { ...d.a, ...(c?.a || {}) }, b: { ...d.b, ...(c?.b || {}) } };
+    const tb = Array.isArray(c.tiebreak) ? c.tiebreak.filter(x => TB_METHODS.includes(x?.m)) : [];
+    for (const m of TB_METHODS) if (!tb.some(x => x.m === m)) tb.push({ m, on: true });
+    c.tiebreak = tb.map(x => ({ m: x.m, on: x.on !== false }));
+    c.players = Math.min(5, Math.max(3, +c.players || 5));
+    c.kind = c.kind === 'knockout' ? 'knockout' : 'group';
+    c.shootoutKicks = Math.min(10, Math.max(1, +c.shootoutKicks || 3));
+    c.kickSeconds = Math.min(60, Math.max(5, +c.kickSeconds || 10));
+    delete c.timeouts; delete c.timeoutSeconds; delete c.tieRule;
+    return c;
+  }
   // 讀入舊版或不完整的資料時補齊欄位
   function normalize(st) {
     if (!st || typeof st !== 'object' || !Array.isArray(st.sets) || !st.sets.length || !st.config) return null;
-    const d = defaultConfig();
-    st.config = { ...d, ...st.config, a: { ...d.a, ...st.config.a }, b: { ...d.b, ...st.config.b } };
+    st.config = normConfig(st.config);
     for (const s of st.sets) {
       const n = newSet();
       s.foul = { a: { ...n.foul.a, ...(s.foul?.a || {}) }, b: { ...n.foul.b, ...(s.foul?.b || {}) } };
       s.pk = { ...n.pk, ...(s.pk || {}) };
+      s.out = { ...n.out, ...(s.out || {}) };
+      s.to = { ...n.to, ...(s.to || {}) };
+      s.tb ||= null;
     }
     st.setIndex = Math.min(st.setIndex || 0, st.sets.length - 1);
-    st.timeoutsLeft ||= { a: st.config.timeouts, b: st.config.timeouts };
+    st.cards = { a: { ...newCards(), ...(st.cards?.a || {}) }, b: { ...newCards(), ...(st.cards?.b || {}) } };
+    if (st.phase === 'overtime') st.phase = 'paused';            // 舊版的局內延長
+    if (st.phase === 'timeout') st.toStart ||= Date.now();
+    if (st.phase === 'kick' && !st.kick) st.phase = st.tb?.cur === 'shootout' ? 'shootout' : 'pk';
+    st.kick ||= null; st.tb ||= null;
     st.log ||= [];
     st.startedAt ||= Date.now();
     st.id ||= newId();
@@ -976,31 +1150,47 @@
   // ---------- 時間 Clock ----------
   const remainingMs = () => S.endAt ? Math.max(0, S.endAt - Date.now()) : S.remaining;
   const fmt = (ms) => { const s = Math.ceil(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
-  const clockStr = () => S.phase === 'overtime' ? 'OT' : fmt(remainingMs());
+  const fmtUp = (ms) => { const s = Math.floor(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+  const kickMs = () => S.kick ? Math.max(0, S.kick.endAt - Date.now()) : 0;
+  const inShootout = () => S.tb?.cur === 'shootout' && ['shootout', 'kick', 'matchEnd'].includes(S.phase);
+  const clockStr = () => S.tb?.cur === 'coin' ? '—' : inShootout() ? 'SO' : S.phase === 'kick' || S.phase === 'pk' ? 'PK' : fmt(remainingMs());
   const other = (x) => x === 'a' ? 'b' : 'a';
   const cur = () => S.sets[S.setIndex];
-  const setsWon = (x) => S.sets.filter(s => s.winner === x).length;
+  const regSets = () => S.sets.filter(s => !s.tb);
+  const setsWon = (x) => regSets().filter(s => s.winner === x).length;
   const needWins = () => Math.floor(S.config.sets / 2) + 1;
   const freezeClock = () => { S.remaining = remainingMs(); S.endAt = null; };
+  const foulCount = (s, x) => Object.values(s.foul?.[x] || {}).reduce((v, n) => v + (+n || 0), 0);
+  const onField = (x) => Math.max(0, S.config.players - (cur().out[x] || 0) - (S.cards[x].red || 0));
+  const soGoals = (x) => (S.tb?.so?.[x] || []).filter(Boolean).length;
 
   // 紀錄以「訊息鍵 + 參數」儲存，切換語言時重新翻譯
   function addLog(type, team, key, params = {}) {
-    S.log.push({ at: Date.now(), set: S.setIndex + 1, clock: clockStr(), type, team, key, params });
+    const tb = (S.tb?.cur === 'shootout' || S.tb?.cur === 'coin' ? S.tb.cur : null) || cur().tb;
+    S.log.push({ at: Date.now(), set: S.setIndex + 1, tb, clock: clockStr(), type, team, key, params });
   }
-  const logText = (e, nm = tname) => e.key
-    ? t(e.key, { ...e.params, team: e.team ? nm(e.team) : '', opp: e.params?.opp ? nm(e.params.opp) : '' })
-    : (e.text || '');
+  // 參數裡以 r: 開頭的是原因代碼，顯示時翻譯
+  const logText = (e, nm = tname) => {
+    if (!e.key) return e.text || '';
+    const p = { ...e.params, team: e.team ? nm(e.team) : '', opp: e.params?.opp ? nm(e.params.opp) : '' };
+    if (p.r) p.r = t('r_' + p.r);
+    if (p.how) p.how = t('how_' + p.how);
+    return t(e.key, p);
+  };
   const logClock = (e) => e.clock === 'OT' || e.clock === '延長' ? t('otClock') : e.clock;
+  const logSet = (e) => e.tb === 'golden' ? t('tbShort_golden') : e.tb === 'shootout' ? t('tbShort_shootout') : e.tb === 'coin' ? t('tbShort_coin') : t('logSet', { n: e.set });
   const score = () => ({ a: cur().a, b: cur().b });
 
   // ---------- 階段判斷 ----------
   const PH = {
     clockAdjust: ['ready', 'paused', 'running'],
-    score:       ['ready', 'running', 'paused', 'overtime'],
-    kick:        ['ready', 'running', 'paused', 'overtime', 'pk'],
+    score:       ['ready', 'running', 'paused'],
+    foul:        ['ready', 'running', 'paused'],
+    crash:       ['ready', 'running', 'paused', 'timeout'],
     timeout:     ['ready', 'running', 'paused'],
-    endSet:      ['ready', 'running', 'paused', 'overtime', 'pk'],
-    startBtn:    ['ready', 'running', 'paused', 'timeout'],
+    endSet:      ['ready', 'running', 'paused', 'pk', 'kick'],
+    startBtn:    ['ready', 'running', 'paused', 'timeout', 'pk', 'shootout'],
+    card:        ['ready', 'running', 'paused', 'timeout', 'pk', 'kick', 'setEnd', 'shootout', 'coin'],
   };
   const is = (group) => PH[group].includes(S.phase);
 
@@ -1008,7 +1198,7 @@
   function startClock() {
     if (S.phase !== 'ready' && S.phase !== 'paused') return;
     S.endAt = Date.now() + S.remaining;
-    addLog('clock', null, S.phase === 'ready' ? 'L_setStart' : 'L_resume', { n: S.setIndex + 1 });
+    addLog('clock', null, S.phase !== 'ready' ? 'L_resume' : cur().tb === 'golden' ? 'L_goldenStart' : 'L_setStart', { n: S.setIndex + 1 });
     S.phase = 'running';
   }
   function pauseClock() {
@@ -1023,6 +1213,7 @@
       commit(startClock);
     }
     else if (S.phase === 'timeout') commit(endTimeout);
+    else if (S.phase === 'pk' || S.phase === 'shootout') commit(startKick);
   }
   function adjustClock(deltaMs) {
     if (!is('clockAdjust')) return;
@@ -1032,111 +1223,213 @@
     });
   }
 
-  // ---------- 得分 / 犯規 / 罰球 ----------
+  // ---------- 得分 / 犯規 ----------
   function goal(x) {
     if (!is('score')) return;
     commit(() => {
       cur()[x]++;
       addLog('goal', x, 'L_goal', score());
-      if (S.phase === 'overtime') finishSet(x);
+      if (cur().tb === 'golden') finishSet(x);   // 黃金進球：先進球者贏得整場
     });
   }
   function minus(x) {
     if (!is('score') || cur()[x] <= 0) return;
     commit(() => { cur()[x]--; addLog('adjust', x, 'L_minus', score()); });
   }
-  // x 隊犯規（kind: 'att' 進攻 / 'def' 防守）→ 對方獲得一次罰球
-  function foul(x, kind) {
-    if (!is('score')) return;
+  // x 隊犯規 → 對方累計一次罰球，等本局時間結束後一起執行
+  function foul(x, reason) {
+    if (!is('foul') || !FOULS.includes(reason)) return;
     commit(() => {
       const s = cur(), o = other(x);
-      s.foul[x][kind]++;
+      s.foul[x][reason]++;
       s.pk[o]++;
-      addLog('foul', x, kind === 'att' ? 'L_foulAtt' : 'L_foulDef', { k: s.foul[x].att + s.foul[x].def, opp: o });
+      addLog('foul', x, 'L_foul', { r: 'f_' + reason, k: foulCount(s, x), opp: o });
     });
   }
+  // 無人機墜毀、無法再飛：本局少一人
+  function crash(x) {
+    if (!is('crash') || onField(x) <= 0) return;
+    commit(() => { cur().out[x]++; addLog('crash', x, 'L_crash', { n: onField(x), total: S.config.players }); });
+  }
+
+  // ---------- 罰球（時間到後集中執行）與點球大戰 ----------
   const pendingKicks = () => cur().pk.a + cur().pk.b;
-  // 罰球：可在比賽中或「時間到・執行剩餘罰球」階段執行
+  // 下一個罰球的隊伍：兩隊都有就輪流
+  function nextKickTeam() {
+    if (S.phase === 'shootout') { const so = S.tb.so; return so.a.length <= so.b.length ? 'a' : 'b'; }
+    const p = cur().pk;
+    if (p.a > 0 && p.b > 0) return S.lastKick ? other(S.lastKick) : 'a';
+    return p.a > 0 ? 'a' : p.b > 0 ? 'b' : null;
+  }
+  function startKick() {
+    if (S.phase !== 'pk' && S.phase !== 'shootout') return;
+    const x = nextKickTeam(); if (!x) return;
+    const mode = S.phase === 'shootout' ? 'so' : 'pk';
+    S.kick = { team: x, mode, endAt: Date.now() + S.config.kickSeconds * 1000, beeped: false };
+    S.phase = 'kick';
+    addLog('pk', x, mode === 'so' ? 'L_soStart' : 'L_kickStart', { n: mode === 'so' ? S.tb.so[x].length + 1 : '', total: S.config.shootoutKicks });
+    beep(1);
+  }
+  // 記錄罰球結果：可先按「執行罰球」計時，也可以直接記錄
+  function canKick(x) {
+    if (S.phase === 'kick') return S.kick?.team === x;
+    if (S.phase === 'pk') return cur().pk[x] > 0;
+    if (S.phase === 'shootout') return nextKickTeam() === x;
+    return false;
+  }
   function kick(x, scored) {
-    if (!is('kick') || cur().pk[x] <= 0) return;
+    if (!canKick(x)) return;
     commit(() => {
+      const mode = S.phase === 'kick' ? S.kick.mode : S.phase === 'shootout' ? 'so' : 'pk';
+      S.kick = null; S.lastKick = x;
+      if (mode === 'so') return soResult(x, scored);
       const s = cur();
       s.pk[x]--;
+      S.phase = 'pk';
       if (scored) {
         s[x]++;
         addLog('goal', x, 'L_pkGoal', score());
-        if (S.phase === 'overtime') return finishSet(x);
-      } else {
-        addLog('pk', x, 'L_pkMiss');
-      }
-      if (S.phase === 'pk' && pendingKicks() === 0) finishSet();
+        if (s.tb === 'golden') return finishSet(x);
+      } else addLog('pk', x, 'L_pkMiss');
+      if (pendingKicks() === 0) finishSet();
     });
   }
+  function soResult(x, scored) {
+    const so = S.tb.so, N = S.config.shootoutKicks;
+    so[x].push(!!scored);
+    S.phase = 'shootout';
+    addLog('pk', x, scored ? 'L_soGoal' : 'L_soMiss', { a: soGoals('a'), b: soGoals('b') });
+    const ga = soGoals('a'), gb = soGoals('b'), ra = N - so.a.length, rb = N - so.b.length;
+    if (ga + ra < gb) return endMatch('b', 'shootout');
+    if (gb + rb < ga) return endMatch('a', 'shootout');
+    if (ra <= 0 && rb <= 0) { addLog('clock', null, 'L_soTie', { a: ga, b: gb }); nextTiebreak(); }
+  }
 
-  // 結束本局：若還有罰球未執行，先進入罰球階段，罰完再結算
+  // 結束本局：還有罰球就進入罰球階段，罰完再結算
   function requestEndSet() {
     freezeClock();
     if (['ready', 'running', 'paused'].includes(S.phase) && pendingKicks() > 0) {
       S.phase = 'pk';
-      addLog('clock', null, 'L_pkPhase');
+      addLog('clock', null, 'L_pkPhase', { a: cur().pk.a, b: cur().pk.b });
       beep(1);
     } else finishSet();
   }
 
-  // ---------- 隊伍暫停 ----------
+  // ---------- 前鋒更換暫停（每隊每局 1 次） ----------
   function callTimeout(x) {
-    if (!is('timeout') || S.timeoutsLeft[x] <= 0) return;
+    if (!is('timeout') || cur().to[x]) return;
     commit(() => {
       if (S.phase === 'running') freezeClock();
       S.resumePhase = S.phase === 'ready' ? 'ready' : 'paused';
-      S.timeoutsLeft[x]--;
-      S.phase = 'timeout'; S.timeoutTeam = x;
-      S.timeoutEndAt = Date.now() + S.config.timeoutSeconds * 1000;
-      addLog('timeout', x, 'L_timeout', { k: S.timeoutsLeft[x] });
+      cur().to[x] = true;
+      S.phase = 'timeout'; S.timeoutTeam = x; S.toStart = Date.now();
+      addLog('timeout', x, 'L_timeout');
+      beep(1);
     });
   }
   function endTimeout() {
     if (S.phase !== 'timeout') return;
     S.phase = S.resumePhase || 'paused';
-    S.timeoutTeam = null; S.timeoutEndAt = null; S.resumePhase = null;
+    S.timeoutTeam = null; S.toStart = null; S.resumePhase = null;
     addLog('timeout', null, 'L_timeoutEnd');
   }
+
+  // ---------- 警告、黃牌、紅牌 ----------
+  function giveRed(x, reason) {
+    S.cards[x].red++;
+    addLog('card', x, 'L_red', { r: 'c_' + reason, n: onField(x), total: S.config.players });
+  }
+  function giveYellow(x, reason) {
+    const c = S.cards[x];
+    c.yellow++;
+    // 同一場第 2 張黃牌 → 紅牌（整場少一人）
+    if (c.yellow % 2 === 0) {
+      addLog('card', x, 'L_yellow2', { r: 'c_' + reason });
+      return giveRed(x, 'twoYellow');
+    }
+    if (S.phase !== 'setEnd') cur().out[x]++;
+    addLog('card', x, 'L_yellow', { r: 'c_' + reason, n: onField(x), total: S.config.players });
+  }
+  function card(x, type, reason) {
+    if (!is('card') || !CARD_REASONS[type]?.includes(reason)) return;
+    commit(() => {
+      if (type === 'warn') {
+        const w = S.cards[x].warn;
+        w[reason] = (w[reason] || 0) + 1;
+        addLog('card', x, 'L_warn', { r: 'c_' + reason, k: w[reason] });
+        // 同一原因第 2 次警告 → 黃牌
+        if (w[reason] % 2 === 0) giveYellow(x, 'twoWarn');
+      } else if (type === 'yellow') giveYellow(x, reason);
+      else giveRed(x, reason);
+    });
+  }
+  const warnCount = (x) => Object.values(S.cards[x].warn).reduce((v, n) => v + n, 0);
 
   // ---------- 局 / 比賽結束 ----------
   function finishSet(forcedWinner) {
     const s = cur(), n = S.setIndex + 1;
     freezeClock();
+    S.kick = null;
     const w = forcedWinner || (s.a > s.b ? 'a' : s.b > s.a ? 'b' : null);
-    if (!w && S.config.tieRule === 'golden' && !s.overtime) {
-      s.overtime = true; S.phase = 'overtime';
-      addLog('clock', null, 'L_golden', { n, a: s.a, b: s.b });
-      beep(2);
-      return;
-    }
     s.winner = w || 'draw';
+    if (s.tb === 'golden') {
+      if (w) return endMatch(w, 'golden');
+      addLog('set', null, 'L_goldenNone');
+      return nextTiebreak();
+    }
     addLog('set', w, w ? 'L_setWin' : 'L_setDraw', { n, a: s.a, b: s.b });
     S.phase = 'setEnd';
     checkMatchEnd();
   }
   function checkMatchEnd() {
     const wa = setsWon('a'), wb = setsWon('b'), need = needWins();
-    const played = S.sets.filter(s => s.winner).length;
+    const played = regSets().filter(s => s.winner).length;
     let w = null;
     if (wa >= need) w = 'a'; else if (wb >= need) w = 'b';
     else if (played >= S.config.sets) {
       if (wa !== wb) w = wa > wb ? 'a' : 'b';
-      else {
-        const ta = S.sets.reduce((v, s) => v + s.a, 0), tb = S.sets.reduce((v, s) => v + s.b, 0);
-        w = ta > tb ? 'a' : tb > ta ? 'b' : 'draw';
-      }
+      // 勝局相同：小組賽記平手；淘汰賽依設定的順序分出勝負
+      else if (S.config.kind === 'knockout') return startTiebreak();
+      else w = 'draw';
     }
-    if (w) {
-      S.phase = 'matchEnd'; S.matchWinner = w;
-      if (w === 'draw') addLog('match', null, 'L_matchDraw');
-      else addLog('match', w, 'L_matchWin', { wa, wb });
-      beep(3);
-      setTimeout(saveResult, 0);   // 比賽結束：自動存入資料庫
-    } else beep(2);
+    if (w) endMatch(w);
+    else beep(2);
+  }
+  function endMatch(w, how) {
+    S.phase = 'matchEnd'; S.matchWinner = w; S.kick = null;
+    if (how) S.tb.how = how;
+    if (w === 'draw') addLog('match', null, 'L_matchDraw');
+    else if (how) addLog('match', w, 'L_matchWinTb', { wa: setsWon('a'), wb: setsWon('b'), how });
+    else addLog('match', w, 'L_matchWin', { wa: setsWon('a'), wb: setsWon('b') });
+    beep(3);
+    setTimeout(saveResult, 0);   // 比賽結束：自動存入資料庫
+  }
+  function startTiebreak() {
+    S.tb = { step: -1, cur: null, so: null, how: null };
+    addLog('match', null, 'L_tbStart', { wa: setsWon('a'), wb: setsWon('b') });
+    nextTiebreak();
+  }
+  // 依序執行下一個決勝方式；都用完了就擲硬幣
+  function nextTiebreak() {
+    const order = S.config.tiebreak.filter(x => x.on).map(x => x.m);
+    S.tb.step++;
+    const m = order[S.tb.step] || 'coin';
+    S.tb.cur = m;
+    if (m === 'shootout') {
+      S.tb.so = { a: [], b: [] };
+      S.phase = 'shootout';
+    } else if (m === 'golden') {
+      S.sets.push(newSet('golden'));
+      S.setIndex = S.sets.length - 1;
+      S.remaining = S.config.setSeconds * 1000; S.endAt = null;
+      S.phase = 'ready';
+    } else S.phase = 'coin';
+    addLog('match', null, 'L_tb_' + m, { n: S.config.shootoutKicks });
+    beep(2);
+  }
+  function coinWin(x) {
+    if (S.phase !== 'coin') return;
+    commit(() => { addLog('match', x, 'L_coinWin'); endMatch(x, 'coin'); });
   }
   function nextSet() {
     if (S.phase !== 'setEnd') return;
@@ -1144,6 +1437,7 @@
       S.sets.push(newSet());
       S.setIndex++;
       S.remaining = S.config.setSeconds * 1000; S.endAt = null;
+      S.lastKick = null;
       S.phase = 'ready';
     });
   }
@@ -1176,69 +1470,109 @@
     el.style.setProperty('--c', safeColor(S.config[x].color));
     const f = (k) => el.querySelector(`[data-f="${k}"]`);
     const btn = (a) => el.querySelector(`[data-act="${a}"]`);
-    const s = cur(), v = s[x], n = s.pk[x];
+    const s = cur(), so = inShootout();
+    const v = so ? soGoals(x) : s[x];
     f('name').textContent = tname(x);
     const sc = f('score');
     sc.textContent = v;
     if (lastScore[x] !== null && v > lastScore[x]) { sc.classList.remove('pop'); void sc.offsetWidth; sc.classList.add('pop'); }
     lastScore[x] = v;
     f('setsWon').textContent = setsWon(x);
-    f('foulAtt').textContent = s.foul[x].att;
-    f('foulDef').textContent = s.foul[x].def;
-    f('timeouts').textContent = S.timeoutsLeft[x];
-    // 待執行罰球：6 顆以內逐顆顯示，超過則顯示「⚽ ×N」
+    // 分數下方：點球大戰顯示每球結果；其他時候顯示待執行罰球
     const ball = '<span class="ball">⚽</span>';
     const pkEl = f('pk');
-    pkEl.innerHTML = n <= 0 ? '' : n <= 6 ? ball.repeat(n) : `${ball}<span class="more">×${n}</span>`;
-    pkEl.title = n > 0 ? t('pkTitle', { n }) : '';
+    if (so) {
+      pkEl.innerHTML = S.tb.so[x].map(g => g ? ball : '<span class="miss">✖</span>').join('');
+      pkEl.title = '';
+    } else {
+      const n = s.pk[x];
+      pkEl.innerHTML = n <= 0 ? '' : n <= 6 ? ball.repeat(n) : `${ball}<span class="more">×${n}</span>`;
+      pkEl.title = n > 0 ? t('pkTitle', { n }) : '';
+    }
+    const kicking = S.phase === 'kick' && S.kick?.team === x;
+    el.classList.toggle('kicking', kicking);
+    f('field').textContent = `${onField(x)}/${S.config.players}`;
+    f('fouls').textContent = foulCount(s, x);
+    const c = S.cards[x];
+    f('cards').innerHTML = `<span title="${esc(t('cardWarn'))}">⚠️${warnCount(x)}</span> <span title="${esc(t('cardYellow'))}">🟨${c.yellow}</span> <span title="${esc(t('cardRed'))}">🟥${c.red}</span>`;
+    f('to').textContent = s.to[x] ? t('toUsed') : t('toAvail');
 
-    const can = is('score');
-    btn('goal').disabled = btn('foulAtt').disabled = btn('foulDef').disabled = !can;
-    btn('minus').disabled = !can || v <= 0;
-    btn('pkGoal').disabled = btn('pkMiss').disabled = !is('kick') || n <= 0;
-    btn('timeout').disabled = !is('timeout') || S.timeoutsLeft[x] <= 0;
+    btn('goal').disabled = !is('score');
+    btn('minus').disabled = !is('score') || s[x] <= 0;
+    for (const r of FOULS) btn('foul_' + r).disabled = !is('foul');
+    btn('crash').disabled = !is('crash') || onField(x) <= 0;
+    btn('card').disabled = !is('card');
+    btn('timeout').disabled = !is('timeout') || s.to[x];
+    btn('pkGoal').disabled = btn('pkMiss').disabled = !canKick(x);
   }
 
   function renderClock() {
     const c = $('clock');
-    let text, cls, phase;
+    let text, cls = 'clock', phase;
     if (S.phase === 'timeout') {
-      text = fmt(Math.max(0, S.timeoutEndAt - Date.now()));
-      cls = 'clock low';
+      text = fmtUp(Date.now() - (S.toStart || Date.now()));
+      cls += ' low';
       phase = t('timeoutPhase', { team: tname(S.timeoutTeam), time: fmt(S.remaining) });
+    } else if (S.phase === 'kick') {
+      const ms = kickMs();
+      text = fmt(ms);
+      cls += ms === 0 ? ' zero' : ' low';
+      const so = S.kick.mode === 'so';
+      phase = t(so ? 'ph_soKick' : 'ph_kick', { team: tname(S.kick.team), n: so ? S.tb.so[S.kick.team].length + 1 : '', total: S.config.shootoutKicks });
+    } else if (S.phase === 'shootout' || S.phase === 'coin' || (S.phase === 'matchEnd' && S.tb?.how && S.tb.how !== 'golden')) {
+      text = S.phase === 'coin' || S.tb?.how === 'coin' ? '🪙' : 'PK';
+      cls += ' low';
+      phase = S.phase === 'shootout' ? t('ph_shootout', { team: tname(nextKickTeam()) }) : t('ph_' + S.phase);
     } else {
       const ms = remainingMs();
-      text = S.phase === 'overtime' ? t('otClock') : fmt(ms);
-      cls = 'clock' + (S.phase === 'overtime' ? ' low' : ms === 0 ? ' zero' : ms <= 10000 ? ' low' : '');
-      phase = t('ph_' + S.phase);
+      text = fmt(ms);
+      cls += ms === 0 ? ' zero' : ms <= 10000 ? ' low' : '';
+      phase = S.phase === 'pk' ? t('ph_pk', { team: tname(nextKickTeam() || 'a') }) : t('ph_' + S.phase);
     }
     if (c.textContent !== text) c.textContent = text;
     if (c.className !== cls) c.className = cls;
     if ($('phase').textContent !== phase) $('phase').textContent = phase;
   }
 
+  function setLabelText() {
+    if (S.tb?.cur === 'shootout' && inShootout()) return t('tbLabel_shootout', { n: S.config.shootoutKicks });
+    if (S.tb?.cur === 'coin' && (S.phase === 'coin' || S.phase === 'matchEnd')) return t('tbLabel_coin');
+    if (cur().tb === 'golden') return t('tbLabel_golden');
+    return S.config.sets === 1 ? t('singleSet') : t('setOf', { n: S.setIndex + 1, total: S.config.sets });
+  }
+
   function render() {
     renderTeam('a'); renderTeam('b'); renderClock();
-    const ot = cur().overtime ? t('otSuffix') : '';
-    $('setLabel').textContent = (S.config.sets === 1 ? t('singleSet') : t('setOf', { n: S.setIndex + 1, total: S.config.sets })) + ot;
+    const kindTag = S.config.kind === 'knockout' ? t('kindKnockout') : [t('kindGroup'), S.config.group ? t('groupName', { g: S.config.group }) : ''].filter(Boolean).join('・');
+    $('setLabel').textContent = setLabelText();
+    $('kindLabel').textContent = kindTag;
 
     const bs = $('btnStart');
-    bs.textContent = t(S.phase === 'running' ? 'pause' : S.phase === 'timeout' ? 'endTimeoutBtn' : S.phase === 'paused' ? 'resume' : 'start');
+    const kickTeam = (S.phase === 'pk' || S.phase === 'shootout') ? nextKickTeam() : null;
+    bs.textContent = S.phase === 'kick' ? t('kickingBtn') : kickTeam ? t('kickBtn', { team: tname(kickTeam) })
+      : t(S.phase === 'running' ? 'pause' : S.phase === 'timeout' ? 'endTimeoutBtn' : S.phase === 'paused' ? 'resume' : 'start');
     bs.disabled = !is('startBtn');
     $('btnEndSet').disabled = !is('endSet');
     $('btnNextSet').disabled = S.phase !== 'setEnd';
     $('btnClockMinus').disabled = $('btnClockPlus').disabled = !is('clockAdjust');
     $('btnUndo').disabled = undoStack.length === 0;
+    $('coinRow').hidden = S.phase !== 'coin';
+    $('btnCoinA').textContent = t('coinWinBtn', { team: tname('a') });
+    $('btnCoinB').textContent = t('coinWinBtn', { team: tname('b') });
 
     let banner = '';
     if (S.phase === 'matchEnd') {
       banner = S.matchWinner === 'draw' ? t('bannerDraw')
+        : S.tb?.how ? t('bannerWinTb', { team: tname(S.matchWinner), wa: setsWon('a'), wb: setsWon('b'), how: t('how_' + S.tb.how) + (S.tb.how === 'shootout' ? ` ${soGoals('a')}:${soGoals('b')}` : '') })
         : t('bannerWin', { team: tname(S.matchWinner), wa: setsWon('a'), wb: setsWon('b') });
     } else if (S.phase === 'setEnd') {
       const w = cur().winner, n = S.setIndex + 1;
       banner = w === 'draw' ? t('bannerSetDraw', { n }) : t('bannerSetWin', { n, team: tname(w) });
-    } else if (S.phase === 'overtime') banner = t('bannerGolden');
-    else if (S.phase === 'pk') banner = t('bannerPk');
+    } else if (S.phase === 'shootout' || (S.phase === 'kick' && S.kick?.mode === 'so')) banner = t('bannerShootout', { n: S.config.shootoutKicks });
+    else if (S.phase === 'coin') banner = t('bannerCoin');
+    else if (S.phase === 'pk' || S.phase === 'kick') banner = t('bannerPk');
+    else if (S.phase === 'timeout') banner = t('bannerTimeout', { team: tname(S.timeoutTeam) });
+    else if (cur().tb === 'golden') banner = t('bannerGolden');
     $('banner').textContent = banner;
 
     if (isDisplay) return;   // 投影畫面不需要表格與紀錄
@@ -1252,7 +1586,9 @@
     }
 
     const totals = { a: 0, b: 0 };
-    let rows = `<tr><th>${esc(t('thTeam'))}</th>${S.sets.map((_, i) => `<th>${esc(t('thSet', { n: i + 1 }))}</th>`).join('')}<th>${esc(t('thTotal'))}</th><th>${esc(t('thSets'))}</th></tr>`;
+    const hasSo = !!S.tb?.so;
+    const head = (s, i) => s.tb === 'golden' ? t('tbShort_golden') : t('thSet', { n: i + 1 });
+    let rows = `<tr><th>${esc(t('thTeam'))}</th>${S.sets.map((s, i) => `<th>${esc(head(s, i))}</th>`).join('')}${hasSo ? `<th>${esc(t('tbShort_shootout'))}</th>` : ''}<th>${esc(t('thTotal'))}</th><th>${esc(t('thSets'))}</th><th>${esc(t('thFouls'))}</th><th>${esc(t('thCards'))}</th></tr>`;
     for (const x of ['a', 'b']) {
       const col = safeColor(S.config[x].color);
       rows += `<tr><td style="text-align:left"><span class="dot" style="background:${col}"></span>${esc(tname(x))}</td>`;
@@ -1261,13 +1597,15 @@
         const bold = s.winner === x ? `font-weight:700;color:${col}` : '';
         rows += `<td class="num" style="${bold}">${s[x]}</td>`;
       }
-      rows += `<td class="num">${totals[x]}</td><td class="num"><b>${setsWon(x)}</b></td></tr>`;
+      if (hasSo) rows += `<td class="num">${soGoals(x)}</td>`;
+      const c = S.cards[x];
+      rows += `<td class="num">${totals[x]}</td><td class="num"><b>${setsWon(x)}</b></td><td class="num">${S.sets.reduce((v, s) => v + foulCount(s, x), 0)}</td><td class="cards">⚠️${warnCount(x)} 🟨${c.yellow} 🟥${c.red}</td></tr>`;
     }
     $('setTable').innerHTML = rows;
 
     $('log').innerHTML = S.log.slice().reverse().map(e => {
       const dot = e.team ? `<span class="dot" style="background:${safeColor(S.config[e.team].color)}"></span>` : '';
-      return `<div><span class="t">${esc(t('logSet', { n: e.set }))} ${esc(logClock(e))}</span><span>${dot}${esc(logText(e))}</span></div>`;
+      return `<div><span class="t">${esc(logSet(e))} ${esc(logClock(e))}</span><span>${dot}${esc(logText(e))}</span></div>`;
     }).join('') || `<span class="hint">${esc(t('noLog'))}</span>`;
   }
 
@@ -1280,8 +1618,11 @@
         addLog('clock', null, 'L_timeUp');
         requestEndSet();
         save(); render();
-      } else if (S.phase === 'timeout' && Date.now() >= S.timeoutEndAt) {
-        commit(endTimeout); beep(1);
+      } else if (S.phase === 'kick' && kickMs() === 0 && !S.kick.beeped) {
+        // 罰球 10 秒到：響聲提醒，等裁判按「進／未進」
+        S.kick.beeped = true;
+        beep(2);
+        save();
       }
     }
     renderClock();
@@ -1306,16 +1647,25 @@
     if (src.eventName) lines.push([t('csvEvent'), src.eventName], []);
     lines.push([t('csvSet'), t('csvClock'), t('csvTime'), t('csvType'), t('csvTeam'), t('csvDesc')]);
     for (const e of src.log || []) {
-      lines.push([e.set, logClock(e), new Date(e.at).toLocaleTimeString(SYS.lang === 'zh' ? 'zh-TW' : 'en-GB', { hour12: false }),
+      lines.push([logSet(e), logClock(e), new Date(e.at).toLocaleTimeString(SYS.lang === 'zh' ? 'zh-TW' : 'en-GB', { hour12: false }),
         e.type, e.team ? nm(e.team) : '', logText(e, nm)]);
     }
     lines.push([]);
-    lines.push([t('thTeam'), ...src.sets.map((_, i) => t('thSet', { n: i + 1 })), t('thTotal'), t('thSets'), t('thFoulAtt'), t('thFoulDef')]);
-    const sum = (fn) => src.sets.reduce((v, s) => v + fn(s), 0);
-    for (const x of ['a', 'b']) lines.push([nm(x), ...src.sets.map(s => s[x]), sum(s => s[x]), src.sets.filter(s => s.winner === x).length, sum(s => s.foul[x].att), sum(s => s.foul[x].def)]);
+    const sets = src.sets || [];
+    const so = src.tiebreak?.so;
+    lines.push([t('thTeam'), ...sets.map((s, i) => s.tb === 'golden' ? t('tbShort_golden') : t('thSet', { n: i + 1 })), ...(so ? [t('tbShort_shootout')] : []),
+      t('thTotal'), t('thSets'), t('thFouls'), ...FOULS.map(k => t('f_' + k)), t('cardWarn'), t('cardYellow'), t('cardRed')]);
+    const sum = (fn) => sets.reduce((v, s) => v + fn(s), 0);
+    for (const x of ['a', 'b']) {
+      const c = src.cards?.[x] || {};
+      lines.push([nm(x), ...sets.map(s => s[x]), ...(so ? [so[x].filter(Boolean).length] : []), sum(s => s[x]), sets.filter(s => !s.tb && s.winner === x).length,
+        sum(s => Object.values(s.foul?.[x] || {}).reduce((v, n) => v + (+n || 0), 0)), ...FOULS.map(k => sum(s => s.foul?.[x]?.[k] || 0)),
+        c.warn ?? '', c.yellow ?? '', c.red ?? '']);
+    }
     download(`${clean(src.eventName || t('csvFile'))}_${clean(nm('a'))}_vs_${clean(nm('b'))}_${ymdOf(src.startedAt)}.csv`, toCSV(lines), 'text/csv;charset=utf-8');
   }
-  const exportCSV = () => matchCSV({ eventName: SYS.eventName, names: { a: tname('a'), b: tname('b') }, sets: S.sets, log: S.log, startedAt: S.startedAt });
+  const exportCSV = () => matchCSV({ eventName: SYS.eventName, names: { a: tname('a'), b: tname('b') }, sets: S.sets, log: S.log, startedAt: S.startedAt,
+    tiebreak: S.tb ? { so: S.tb.so } : null, cards: { a: { warn: warnCount('a'), yellow: S.cards.a.yellow, red: S.cards.a.red }, b: { warn: warnCount('b'), yellow: S.cards.b.yellow, red: S.cards.b.red } } });
 
   // ---------- 設定視窗 ----------
   const dlg = $('setupDlg');
@@ -1352,14 +1702,32 @@
       thumb.style.backgroundSize = `${SYS.bg.imgW * k}px ${SYS.bg.imgH * k}px`;
     }
   }
+  // 淘汰賽整場平手的決勝順序：勾選要用的方式，用 ↑↓ 調整先後
+  let tbDraft = [];
+  function renderTbOrder() {
+    $('tbOrder').innerHTML = tbDraft.map((x, i) => `<div class="row"><span class="num">${i + 1}.</span>
+      <label class="check"><input type="checkbox" data-tb="${i}" ${x.on ? 'checked' : ''}> ${esc(t('how_' + x.m))}</label>
+      <button type="button" data-tbmove="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="up">↑</button>
+      <button type="button" data-tbmove="${i}" data-d="1" ${i === tbDraft.length - 1 ? 'disabled' : ''} aria-label="down">↓</button></div>`).join('');
+  }
+  $('tbOrder').addEventListener('change', (e) => { const i = e.target.dataset.tb; if (i != null) tbDraft[i].on = e.target.checked; });
+  $('tbOrder').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tbmove]'); if (!b) return;
+    const i = +b.dataset.tbmove, j = i + +b.dataset.d;
+    if (j < 0 || j >= tbDraft.length) return;
+    [tbDraft[i], tbDraft[j]] = [tbDraft[j], tbDraft[i]];
+    renderTbOrder();
+  });
   function openSetup(tab) {
     if (tab) activeTab = tab;
     const f = $('setupForm'), c = S.config;
     f.aName.value = tname('a'); f.aColor.value = c.a.color;
     f.bName.value = tname('b'); f.bColor.value = c.b.color;
     f.sets.value = c.sets; f.setSeconds.value = c.setSeconds;
-    f.timeouts.value = c.timeouts; f.timeoutSeconds.value = c.timeoutSeconds;
-    f.tieRule.value = c.tieRule;
+    f.players.value = c.players; f.kickSeconds.value = c.kickSeconds;
+    f.kind.value = c.kind; f.group.value = c.group || ''; f.shootoutKicks.value = c.shootoutKicks;
+    tbDraft = c.tiebreak.map(x => ({ ...x }));
+    renderTbOrder();
     fillSysForm();
     // 新增表單的賽事欄位預設帶目前賽事
     if (!editMatchId && !$('matchForm').event.value) $('matchForm').event.value = matchEvFilter || SYS.eventName || '';
@@ -1376,13 +1744,14 @@
       a: { name: f.aName.value.trim(), color: f.aColor.value },
       b: { name: f.bName.value.trim(), color: f.bColor.value },
       sets: +f.sets.value, setSeconds: Math.max(10, +f.setSeconds.value || 180),
-      timeouts: Math.min(5, Math.max(0, +f.timeouts.value || 0)), timeoutSeconds: Math.max(10, +f.timeoutSeconds.value || 60),
-      tieRule: f.tieRule.value,
+      players: +f.players.value, kickSeconds: +f.kickSeconds.value,
+      kind: f.kind.value, group: f.group.value.trim(),
+      tiebreak: tbDraft.map(x => ({ ...x })), shootoutKicks: +f.shootoutKicks.value,
     };
     // 從賽程載入的比賽：隊名沒改就保留與賽程的連結
     const link = S.link && cfg.a.name === S.config.a.name && cfg.b.name === S.config.b.name ? S.link : null;
     if (!link) releaseLink(null);
-    commit(() => { S = newMatch(cfg); S.link = link; });
+    commit(() => { S = newMatch(normConfig(cfg)); S.link = link; });
     applyBg();   // 隊伍顏色漸層需更新
   });
 
@@ -1534,6 +1903,9 @@
     const a = findTeam(m.teamA), b = findTeam(m.teamB);
     return [m.code, `${a ? teamLabel(a) : '?'} vs ${b ? teamLabel(b) : '?'}`].filter(Boolean).join(' ');
   };
+  // 比賽類型：場次沒指定時依「階段」判斷（決賽、準決賽、八強、淘汰…＝淘汰賽，其餘＝小組賽）
+  const KO_WORDS = /淘汰|決賽|準決|半準|四強|八強|十六強|16強|8強|4強|季軍|冠軍|殿軍|knock|final|semi|quarter|round of|3rd|third|play-?off|elimin|bracket/i;
+  const matchKind = (m) => m.kind === 'group' || m.kind === 'knockout' ? m.kind : KO_WORDS.test(m.stage || '') ? 'knockout' : 'group';
   // 賽事：場次一個 event，隊伍可參加多個 events（空白＝不限）
   const splitList = (v) => String(v || '').split(/[\n,，、;；]+/).map(x => x.trim()).filter(Boolean);
   const sameText = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
@@ -1543,6 +1915,7 @@
     const add = (v) => { v = String(v || '').trim(); if (v && !set.has(v.toLowerCase())) set.set(v.toLowerCase(), v); };
     add(SYS.eventName);
     DB.matches.forEach(m => add(m.event));
+    DB.results.forEach(r => add(r.eventName));
     DB.teams.forEach(tm => (tm.events || []).forEach(add));
     return [...set.values()].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
   }
@@ -1617,65 +1990,96 @@
         const status = ['scheduled', 'live', 'done'].includes(m.status) ? m.status : 'scheduled';
         const score = r ? ` <b>${r.setsWon?.a ?? 0} : ${r.setsWon?.b ?? 0}</b>` : '';
         const current = S.link?.matchId === m.id ? ' ◀' : '';
-        return `<tr><td class="l hint">${esc(m.event || '')}</td><td class="l">${esc(m.code || '')}</td><td class="l">${esc(fmtTime(m.time))}</td><td class="l">${esc(m.stage || '')}${m.venue ? ` <span class="hint">${esc(m.venue)}</span>` : ''}</td>
+        return `<tr><td class="l hint">${esc(m.event || '')}</td><td class="l">${esc(m.code || '')}</td><td class="l">${esc(fmtTime(m.time))}</td><td class="l">${esc([m.stage, m.group ? t('groupName', { g: m.group }) : ''].filter(Boolean).join('・'))} <span class="hint">${esc(t(matchKind(m) === 'knockout' ? 'kindKnockout' : 'kindGroup'))}${m.venue ? ' ' + esc(m.venue) : ''}</span></td>
           <td class="l">${a ? dot(a.color) + esc(teamLabel(a)) : '?'} vs ${b ? dot(b.color) + esc(teamLabel(b)) : '?'}${score}</td>
           <td>${esc(t('sets' + (m.sets || 3)))}</td><td class="status-${status}">${esc(t('st_' + status))}${current}</td>
           <td class="act">${actBtn('loadMatch', m.id, t('load'), 'primary')}${actBtn('editMatch', m.id, t('edit'))}${actBtn('delMatch', m.id, t('del'), 'danger')}</td></tr>`;
       }).join('');
   }
 
-  // 戰績：依隊伍彙整所有結果
-  function standings() {
+  // 戰績（F9A.7.1.1）：只算小組賽；勝 3 分、和 1 分、負 0 分；排名依 積分 → 淨勝球 → 總進球
+  let resEvFilter = '';
+  const isGroupResult = (r) => r.kind !== 'knockout';
+  function standings(list) {
     const rows = new Map();
     const row = (r, x) => {
       const key = r[x]?.teamId || 'name:' + (r[x]?.name || '?');
-      if (!rows.has(key)) rows.set(key, { name: resName(r, x), color: (r[x]?.teamId && findTeam(r[x].teamId)?.color) || r[x]?.color, p: 0, w: 0, d: 0, l: 0, sf: 0, sa: 0, gf: 0, ga: 0 });
+      if (!rows.has(key)) rows.set(key, { name: resName(r, x), color: (r[x]?.teamId && findTeam(r[x].teamId)?.color) || r[x]?.color, p: 0, w: 0, d: 0, l: 0, pts: 0, sf: 0, sa: 0, gf: 0, ga: 0 });
       return rows.get(key);
     };
-    for (const r of DB.results) {
+    for (const r of list) {
       for (const x of ['a', 'b']) {
         const o = x === 'a' ? 'b' : 'a', v = row(r, x);
         v.p++;
-        if (r.winner === x) v.w++; else if (r.winner === 'draw') v.d++; else v.l++;
+        if (r.winner === x) { v.w++; v.pts += 3; } else if (r.winner === 'draw') { v.d++; v.pts += 1; } else v.l++;
         v.sf += r.setsWon?.[x] || 0; v.sa += r.setsWon?.[o] || 0;
         v.gf += r.goals?.[x] || 0; v.ga += r.goals?.[o] || 0;
       }
     }
-    return [...rows.values()].sort((a, b) => b.w - a.w || b.d - a.d || (b.sf - b.sa) - (a.sf - a.sa) || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf);
+    const st = [...rows.values()].sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || a.name.localeCompare(b.name, 'zh-Hant'));
+    // 積分、淨勝球、總進球都相同 → 同名次；影響第 1、2 名時要加賽點球決戰
+    const same = (a, b) => a && b && a.pts === b.pts && a.gf - a.ga === b.gf - b.ga && a.gf === b.gf;
+    st.forEach((v, i) => { v.rank = i > 0 && same(st[i - 1], v) ? st[i - 1].rank : i + 1; });
+    st.forEach((v) => { v.tie = v.rank <= 2 && st.some(o => o !== v && same(o, v)); });
+    return st;
   }
+  // 依組別分開排名
+  function groupStandings() {
+    const list = DB.results.filter(r => isGroupResult(r) && (!resEvFilter || sameText(r.eventName, resEvFilter)));
+    const groups = new Map();
+    for (const r of list) { const g = String(r.group || '').trim(); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(r); }
+    return [...groups.entries()].sort((a, b) => (a[0] === '') - (b[0] === '') || a[0].localeCompare(b[0], 'zh-Hant', { numeric: true }))
+      .map(([g, rs]) => ({ group: g, rows: standings(rs) }));
+  }
+  const STAND_COLS = ['thPlayed', 'thW', 'thD', 'thL', 'thPts', 'thGF', 'thGA', 'thGD', 'thSetsFor', 'thSetsAgainst'];
+  const standVals = (v) => [v.p, v.w, v.d, v.l, v.pts, v.gf, v.ga, v.gf - v.ga, v.sf, v.sa];
   const sortedResults = () => DB.results.slice().sort((a, b) => (b.endedAt || 0) - (a.endedAt || 0));
   function renderResults() {
-    const st = standings();
-    $('standTable').innerHTML = !st.length ? `<tr><td class="hint">${esc(t('noResults'))}</td></tr>` :
-      `<tr><th>#</th><th class="l">${esc(t('thTeam'))}</th>${['thPlayed', 'thW', 'thD', 'thL', 'thSetsFor', 'thSetsAgainst', 'thGF', 'thGA', 'thGD'].map(k => `<th>${esc(t(k))}</th>`).join('')}</tr>` +
-      st.map((v, i) => `<tr><td>${i + 1}</td><td class="l">${dot(v.color)}${esc(v.name)}</td>${[v.p, v.w, v.d, v.l, v.sf, v.sa, v.gf, v.ga, v.gf - v.ga].map(n => `<td class="num">${n}</td>`).join('')}</tr>`).join('');
-    const list = sortedResults();
+    resEvFilter = fillEvFilter('resEvFilter', resEvFilter);
+    const gs = groupStandings();
+    $('standTable').innerHTML = !gs.length ? `<p class="hint">${esc(t('noStandings'))}</p>` : gs.map(({ group, rows }) => {
+      const named = group !== '' || gs.length > 1;
+      return `${named ? `<div class="grp-title">${esc(group ? t('groupName', { g: group }) : t('groupNone'))}</div>` : ''}<table>
+        <tr><th>#</th><th class="l">${esc(t('thTeam'))}</th>${STAND_COLS.map(k => `<th>${esc(t(k))}</th>`).join('')}</tr>` +
+        rows.map(v => `<tr><td>${v.rank}</td><td class="l">${dot(v.color)}${esc(v.name)}${v.tie ? `<span class="tie">${esc(t('needShootout'))}</span>` : v.rank <= 2 && group ? `<span class="qual">${esc(t('qualified'))}</span>` : ''}</td>${standVals(v).map((n, i) => `<td class="num">${i === 4 ? `<b>${n}</b>` : n}</td>`).join('')}</tr>`).join('') + '</table>';
+    }).join('');
+    const list = sortedResults().filter(r => !resEvFilter || sameText(r.eventName, resEvFilter));
     $('resultTable').innerHTML = !list.length ? `<tr><td class="hint">${esc(t('noResults'))}</td></tr>` :
       `<tr><th class="l">${esc(t('thEnded'))}</th><th class="l">${esc(t('thCode'))}</th><th class="l">${esc(t('thMatch'))}</th><th class="l">${esc(t('csvSetScores'))}</th><th>${esc(t('thWinner'))}</th><th></th></tr>` +
       list.map(r => {
         const w = r.winner === 'draw' ? t('drawWord') : r.winner ? resName(r, r.winner) : '';
-        return `<tr><td class="l">${esc(fmtTime(r.endedAt))}</td><td class="l">${esc(r.code || '')}</td>
+        const how = r.tiebreak?.how ? `（${t('how_' + r.tiebreak.how)}）` : '';
+        const tag = [r.kind === 'knockout' ? t('kindKnockout') : r.group ? t('groupName', { g: r.group }) : '', r.stage].filter(Boolean).join('・');
+        return `<tr><td class="l">${esc(fmtTime(r.endedAt))}</td><td class="l">${esc(r.code || '')}${tag ? ` <span class="hint">${esc(tag)}</span>` : ''}</td>
           <td class="l">${dot(r.a?.color)}${esc(resName(r, 'a'))} <b>${r.setsWon?.a ?? 0} : ${r.setsWon?.b ?? 0}</b> ${esc(resName(r, 'b'))}${dot(r.b?.color)}</td>
-          <td class="l hint">${esc((r.sets || []).map(s => `${s.a}:${s.b}`).join('、'))}</td><td>${esc(w)}</td>
+          <td class="l hint">${esc(resSetText(r))}</td><td>${esc(w + how)}</td>
           <td class="act">${actBtn('csvResult', r.id, t('csvBtn'))}${actBtn('delResult', r.id, t('del'), 'danger')}</td></tr>`;
       }).join('');
   }
+  // 各局比分文字（含延長賽、點球大戰）
+  const resSetText = (r) => [...(r.sets || []).map(s => `${s.tb === 'golden' ? t('tbShort_golden') + ' ' : ''}${s.a}:${s.b}`),
+    ...(r.tiebreak?.so ? [`${t('tbShort_shootout')} ${r.tiebreak.so.a.filter(Boolean).length}:${r.tiebreak.so.b.filter(Boolean).length}`] : [])].join('、');
 
   // ---------- 比賽結果存檔 ----------
   function saveResult() {
     if (isDisplay || S.phase !== 'matchEnd' || !dbReady()) { renderDb(); return; }
     const L = S.link || {};
+    const m = L.matchId && DB.matches.find(x => x.id === L.matchId);
     const sum = (fn) => S.sets.reduce((v, s) => v + fn(s), 0);
+    const fsum = (x) => Object.fromEntries(FOULS.map(k => [k, sum(s => s.foul[x][k] || 0)]));
     const rid = L.matchId || S.id;   // 賽程場次只保留一筆結果，重打會覆蓋
     const data = {
       matchId: L.matchId || null, code: L.code || '', eventName: SYS.eventName || '',
+      stage: m?.stage || '', kind: S.config.kind, group: S.config.group || '',
       a: { teamId: L.a || null, name: tname('a'), color: S.config.a.color },
       b: { teamId: L.b || null, name: tname('b'), color: S.config.b.color },
-      format: S.config.sets,
-      sets: S.sets.map(s => ({ a: s.a, b: s.b, winner: s.winner || null, overtime: !!s.overtime, foul: s.foul })),
+      format: S.config.sets, players: S.config.players,
+      sets: S.sets.map(s => ({ a: s.a, b: s.b, winner: s.winner || null, tb: s.tb || null, foul: s.foul, out: s.out })),
       setsWon: { a: setsWon('a'), b: setsWon('b') },
       goals: { a: sum(s => s.a), b: sum(s => s.b) },
-      fouls: { a: { att: sum(s => s.foul.a.att), def: sum(s => s.foul.a.def) }, b: { att: sum(s => s.foul.b.att), def: sum(s => s.foul.b.def) } },
+      fouls: { a: fsum('a'), b: fsum('b') },
+      cards: { a: { warn: warnCount('a'), yellow: S.cards.a.yellow, red: S.cards.a.red }, b: { warn: warnCount('b'), yellow: S.cards.b.yellow, red: S.cards.b.red } },
+      tiebreak: S.tb ? { how: S.tb.how || null, so: S.tb.so || null } : null,
       winner: S.matchWinner,
       log: S.log,
       startedAt: S.startedAt, endedAt: Date.now(),
@@ -1732,6 +2136,7 @@
     if (f.teamA.value === f.teamB.value) { alert(t('sameTeam')); return; }
     const data = {
       event: f.event.value.trim(), code: f.code.value.trim(), time: f.time.value, venue: f.venue.value.trim(), stage: f.stage.value.trim(),
+      kind: f.kind.value, group: f.group.value.trim(),
       teamA: f.teamA.value, teamB: f.teamB.value, sets: +f.sets.value, updatedAt: Date.now(),
     };
     if (!editMatchId) Object.assign(data, { status: 'scheduled', createdAt: Date.now() });
@@ -1747,6 +2152,7 @@
       f.event.value = m.event || '';
       renderMatches();
       f.code.value = m.code || ''; f.time.value = m.time || ''; f.venue.value = m.venue || ''; f.stage.value = m.stage || '';
+      f.kind.value = m.kind || ''; f.group.value = m.group || '';
       f.teamA.value = m.teamA || ''; f.teamB.value = m.teamB || ''; f.sets.value = m.sets || 3;
       f.code.focus();
     } else if (b.dataset.act === 'delMatch') {
@@ -1769,7 +2175,8 @@
     const busy = S.log.length > 0 && S.phase !== 'matchEnd';
     if (busy && !confirm(t('confirmLoad'))) return;
     if (m.status === 'done' && !confirm(t('confirmReplay'))) return;
-    const cfg = { ...S.config, a: { name: teamLabel(ta), color: safeColor(ta.color) }, b: { name: teamLabel(tb), color: safeColor(tb.color) }, sets: m.sets || S.config.sets };
+    const cfg = normConfig({ ...S.config, a: { name: teamLabel(ta), color: safeColor(ta.color) }, b: { name: teamLabel(tb), color: safeColor(tb.color) }, sets: m.sets || S.config.sets,
+      kind: matchKind(m), group: m.group || '' });
     releaseLink(m.id);
     commit(() => { S = newMatch(cfg); S.link = { matchId: m.id, code: m.code || '', a: ta.id, b: tb.id }; });
     applyBg();
@@ -1784,7 +2191,7 @@
     const b = e.target.closest('[data-act]'); if (!b) return;
     const r = DB.results.find(x => x.id === b.dataset.id); if (!r) return;
     if (b.dataset.act === 'csvResult') {
-      matchCSV({ eventName: r.eventName, names: { a: resName(r, 'a'), b: resName(r, 'b') }, sets: r.sets || [], log: r.log || [], startedAt: r.startedAt || r.endedAt });
+      matchCSV({ eventName: r.eventName, names: { a: resName(r, 'a'), b: resName(r, 'b') }, sets: r.sets || [], log: r.log || [], startedAt: r.startedAt || r.endedAt, tiebreak: r.tiebreak, cards: r.cards });
     } else if (b.dataset.act === 'delResult') {
       if (!confirm(t('confirmDelResult'))) return;
       dbDel('results', r.id);
@@ -1793,17 +2200,20 @@
     }
   };
   $('resSaveCurrent').onclick = saveResult;
+  $('resEvFilter').onchange = (e) => { resEvFilter = e.target.value; renderResults(); };
   $('resExportAll').onclick = () => {
-    const lines = [[t('thEnded'), t('thCode'), t('thStage'), t('sTeamA'), t('sTeamB'), t('csvSetScores'), t('thSets'), t('thTotal'), t('thWinner')]];
-    for (const r of sortedResults().reverse()) {
+    const lines = [[t('thEnded'), t('sEvent'), t('thCode'), t('thStage'), t('kindLbl'), t('groupLbl'), t('sTeamA'), t('sTeamB'), t('csvSetScores'), t('thSets'), t('thTotal'), t('thWinner'), t('csvHow')]];
+    for (const r of sortedResults().reverse().filter(r => !resEvFilter || sameText(r.eventName, resEvFilter))) {
       const m = r.matchId && DB.matches.find(x => x.id === r.matchId);
-      lines.push([fmtTime(r.endedAt), r.code || '', m?.stage || '', resName(r, 'a'), resName(r, 'b'),
-        (r.sets || []).map(s => `${s.a}:${s.b}`).join(' / '), `${r.setsWon?.a ?? 0}:${r.setsWon?.b ?? 0}`, `${r.goals?.a ?? 0}:${r.goals?.b ?? 0}`,
-        r.winner === 'draw' ? t('drawWord') : r.winner ? resName(r, r.winner) : '']);
+      lines.push([fmtTime(r.endedAt), r.eventName || '', r.code || '', r.stage || m?.stage || '', r.kind === 'knockout' ? t('kindKnockout') : t('kindGroup'), r.group || '',
+        resName(r, 'a'), resName(r, 'b'), resSetText(r), `${r.setsWon?.a ?? 0}:${r.setsWon?.b ?? 0}`, `${r.goals?.a ?? 0}:${r.goals?.b ?? 0}`,
+        r.winner === 'draw' ? t('drawWord') : r.winner ? resName(r, r.winner) : '', r.tiebreak?.how ? t('how_' + r.tiebreak.how) : '']);
     }
-    lines.push([], [t('standings')], ['#', t('thTeam'), t('thPlayed'), t('thW'), t('thD'), t('thL'), t('thSetsFor'), t('thSetsAgainst'), t('thGF'), t('thGA'), t('thGD')]);
-    standings().forEach((v, i) => lines.push([i + 1, v.name, v.p, v.w, v.d, v.l, v.sf, v.sa, v.gf, v.ga, v.gf - v.ga]));
-    download(`${clean(SYS.eventName || t('csvFile'))}_${t('csvAllFile')}_${ymdOf(Date.now())}.csv`, toCSV(lines), 'text/csv;charset=utf-8');
+    for (const { group, rows } of groupStandings()) {
+      lines.push([], [t('standings') + (group ? ` - ${t('groupName', { g: group })}` : '')], ['#', t('thTeam'), ...STAND_COLS.map(k => t(k)), t('csvNote')]);
+      rows.forEach(v => lines.push([v.rank, v.name, ...standVals(v), v.tie ? t('needShootout') : v.rank <= 2 && group ? t('qualified') : '']));
+    }
+    download(`${clean(resEvFilter || SYS.eventName || t('csvFile'))}_${t('csvAllFile')}_${ymdOf(Date.now())}.csv`, toCSV(lines), 'text/csv;charset=utf-8');
   };
 
   // ---------- 匯入隊伍與賽程（貼上或 CSV） ----------
@@ -1829,10 +2239,12 @@
         ['code', 'sCode', '場次 場次編號 編號 場號 no matchno matchnumber code match number'],
         ['time', 'sTime', '日期時間 比賽時間 開始時間 datetime dateandtime starttime'],
         ['venue', 'sVenue', '場地 地點 球場 venue field court location'],
-        ['stage', 'sStage', '階段 組別 輪次 stage round group'],
+        ['stage', 'sStage', '階段 輪次 stage round'],
         ['teamA', 'sTeamA', '左隊 紅隊 隊伍a a隊 主隊 隊伍1 leftteam left teama red redteam home team1'],
         ['teamB', 'sTeamB', '右隊 藍隊 隊伍b b隊 客隊 隊伍2 rightteam right teamb blue blueteam away team2'],
         ['sets', 'sFormat', '賽制 局數 format sets bestof bo'],
+        ['group', 'groupLbl', '組別 小組 分組 組 group pool'],
+        ['kind', 'kindLbl', '類型 比賽類型 賽別 kind type matchtype'],
       ],
       // 日期與時間分成兩欄時也認得
       extra: [['date', '日期 date day'], ['clock', '時間 時刻 time clock']],
@@ -1925,6 +2337,14 @@
     return [1, 3, 5].includes(n) ? n : null;
   }
 
+  // 比賽類型：空白＝依階段自動判斷
+  function parseKind(v) {
+    v = String(v || '').trim();
+    if (!v || /自動|auto/i.test(v)) return '';
+    if (/小組|預賽|循環|分組|group|pool|round.?robin/i.test(v)) return 'group';
+    if (/淘汰|決|knock|elim|final|bracket/i.test(v)) return 'knockout';
+    return null;
+  }
   // 把貼上的文字轉成預覽：每列 { n, st: add|upd|bad, cells, msgs, apply }
   function analyze(kind, text, opts = {}) {
     const def = IMP[kind];
@@ -1995,7 +2415,7 @@
       const msgs = [];
       const event = (raw.event || '').trim() || SYS.eventName || '';
       const timeRaw = raw.time || [raw.date, raw.clock].filter(Boolean).join(' ');
-      const cells = { event, code: raw.code, time: timeRaw, venue: raw.venue, stage: raw.stage, teamA: raw.teamA, teamB: raw.teamB, sets: raw.sets };
+      const cells = { event, code: raw.code, time: timeRaw, venue: raw.venue, stage: raw.stage, teamA: raw.teamA, teamB: raw.teamB, sets: raw.sets, group: raw.group, kind: raw.kind };
       const bad = [];
       const ids = {};
       for (const [k, col] of [['teamA', 'sTeamA'], ['teamB', 'sTeamB']]) {
@@ -2016,6 +2436,8 @@
       if (time === null) bad.push(t('impBadTime', { v: timeRaw }));
       const sets = parseSets(raw.sets);
       if (sets === null) bad.push(t('impBadSets'));
+      const kind = parseKind(raw.kind);
+      if (kind === null) bad.push(t('impBadKind', { v: raw.kind }));
       const code = (raw.code || '').trim();
       if (!bad.length && code) {
         const key = event.toLowerCase() + '\u0000' + code.toLowerCase();
@@ -2025,9 +2447,10 @@
       const ex = code && DB.matches.find(m => sameText(m.code, code) && sameText(m.event || '', event));
       const data = { event, code, teamA: ids.teamA, teamB: ids.teamB, sets, updatedAt: Date.now() };
       if (time) data.time = time;
-      for (const k of ['venue', 'stage']) if (raw[k]) data[k] = raw[k].trim();
+      for (const k of ['venue', 'stage', 'group']) if (raw[k]) data[k] = raw[k].trim();
+      if (kind) data.kind = kind;
       if (ex) return { n, st: 'upd', cells, msgs, id: ex.id, data, teamNames: [raw.teamA, raw.teamB] };
-      Object.assign(data, { time: time || '', venue: data.venue || '', stage: data.stage || '', status: 'scheduled', createdAt: Date.now() });
+      Object.assign(data, { time: time || '', venue: data.venue || '', stage: data.stage || '', group: data.group || '', kind: data.kind || '', status: 'scheduled', createdAt: Date.now() });
       return { n, st: 'add', cells, msgs, id: newId(), data, teamNames: [raw.teamA, raw.teamB] };
     });
     // 只建立有效場次會用到的隊伍
@@ -2178,20 +2601,39 @@
     for (const x of ['a', 'b']) {
       $(x === 'a' ? 'teamA' : 'teamB').addEventListener('click', (e) => {
         const act = e.target.closest('[data-act]')?.dataset.act;
+        if (act?.startsWith('foul_')) return foul(x, act.slice(5));
         ({
           goal: () => goal(x), minus: () => minus(x),
-          foulAtt: () => foul(x, 'att'), foulDef: () => foul(x, 'def'),
           pkGoal: () => kick(x, true), pkMiss: () => kick(x, false),
-          timeout: () => callTimeout(x),
+          timeout: () => callTimeout(x), crash: () => crash(x), card: () => openCard(x),
         })[act]?.();
       });
     }
+    $('btnCoinA').onclick = () => coinWin('a');
+    $('btnCoinB').onclick = () => coinWin('b');
+    // 判罰視窗：點原因就直接判
+    const cardDlg = $('cardDlg');
+    let cardTeam = null;
+    function openCard(x) {
+      if (!is('card')) return;
+      cardTeam = x;
+      $('cardTitle').textContent = t('cardTitle', { team: tname(x) });
+      $('cardBody').innerHTML = ['warn', 'yellow', 'red'].map(type => `<div class="cgroup"><h4>${esc(t('cg_' + type))}</h4><div class="row">${
+        CARD_REASONS[type].map(r => `<button type="button" data-ct="${type}" data-cr="${r}">${esc(t('r_c_' + r))}${type === 'warn' && S.cards[x].warn[r] ? ` (${S.cards[x].warn[r]})` : ''}</button>`).join('')}</div></div>`).join('');
+      cardDlg.showModal();
+    }
+    $('cardBody').onclick = (e) => {
+      const b = e.target.closest('[data-ct]'); if (!b) return;
+      cardDlg.close();
+      card(cardTeam, b.dataset.ct, b.dataset.cr);
+    };
+    $('cardCancel').onclick = () => cardDlg.close();
     $('btnStart').onclick = toggleClock;
     // 罰球階段再按「結束本局」＝放棄剩餘罰球直接結算
     $('btnEndSet').onclick = () => {
       if (!is('endSet')) return;
-      if (!confirm(t(S.phase === 'pk' ? 'confirmEndPk' : 'confirmEndSet'))) return;
-      commit(() => S.phase === 'pk' ? finishSet() : requestEndSet());
+      if (!confirm(t(S.phase === 'pk' || S.phase === 'kick' ? 'confirmEndPk' : 'confirmEndSet'))) return;
+      commit(() => S.phase === 'pk' || S.phase === 'kick' ? finishSet() : requestEndSet());
     };
     $('btnNextSet').onclick = nextSet;
     $('btnClockMinus').onclick = () => adjustClock(-10000);
@@ -2201,8 +2643,8 @@
       S = JSON.parse(undoStack.pop());
       // 復原到計時中的狀態時改為暫停，避免時間跳動
       if (S.phase === 'running') { freezeClock(); S.phase = 'paused'; }
-      // 復原到隊伍暫停時，重新給予完整暫停時間
-      if (S.phase === 'timeout') S.timeoutEndAt = Date.now() + S.config.timeoutSeconds * 1000;
+      // 復原到罰球計時中：重新給予完整罰球時間
+      if (S.phase === 'kick' && S.kick) { S.kick.endAt = Date.now() + S.config.kickSeconds * 1000; S.kick.beeped = false; }
       save(); render(); applyBg();
     };
     $('btnExport').onclick = exportCSV;
@@ -2215,7 +2657,7 @@
     $('btnDisplay').onclick = openDisplay;
 
     document.addEventListener('keydown', (e) => {
-      if (e.target.matches('input, select, textarea') || dlg.open) return;
+      if (e.target.matches('input, select, textarea') || dlg.open || $('cardDlg').open) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); $('btnUndo').click(); return; }
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       const k = e.key.toLowerCase();
