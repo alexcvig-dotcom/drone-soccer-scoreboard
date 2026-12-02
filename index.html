@@ -791,7 +791,7 @@
       err_invalid_email: 'Email 格式不正確', err_too_many_requests: '嘗試太多次，請稍後再試', err_network_request_failed: '網路連線失敗',
       err_user_disabled: '這個帳號已被停用', err_operation_not_allowed: 'Firebase 尚未啟用「電子郵件/密碼」登入',
       err_permission_denied: '這個帳號沒有權限（請確認 Firestore 規則裡有填這個 Email）', err_unavailable: '暫時連不上伺服器，恢復連線後會自動上傳',
-      dbs_userErr: '已登入：{email}，但讀取失敗：{err}',
+      dbs_userErr: '已登入：{email}，但讀取失敗：{err}', notReady: '尚未連線完成，請稍候再登入。',
       dbSec: '雲端資料庫（Firebase）', dbStatusL: '連線狀態', dbConfigL: '連線設定',
       dbConfigPh: '把 Firebase 網站上的 firebaseConfig 整段貼在這裡', dbConnect: '儲存並連線', dbForget: '中斷並清除設定',
       dbAccountL: '登入帳號', dbEmailPh: 'Email', dbPassPh: '密碼', dbLogin: '登入', dbLogout: '登出',
@@ -960,7 +960,7 @@
       err_invalid_email: 'Invalid email address', err_too_many_requests: 'Too many attempts. Please try again later', err_network_request_failed: 'Network error',
       err_user_disabled: 'This account has been disabled', err_operation_not_allowed: 'Email/password sign-in is not enabled in Firebase',
       err_permission_denied: 'This account has no permission (check that its email is listed in the Firestore rules)', err_unavailable: 'Server unreachable; changes upload when back online',
-      dbs_userErr: 'Signed in: {email}, but reading failed: {err}',
+      dbs_userErr: 'Signed in: {email}, but reading failed: {err}', notReady: 'Still connecting. Please wait a moment and sign in again.',
       dbSec: 'Cloud database (Firebase)', dbStatusL: 'Status', dbConfigL: 'Connection settings',
       dbConfigPh: 'Paste the whole firebaseConfig snippet from the Firebase console here', dbConnect: 'Save & connect', dbForget: 'Disconnect & clear',
       dbAccountL: 'Account', dbEmailPh: 'Email', dbPassPh: 'Password', dbLogin: 'Sign in', dbLogout: 'Sign out',
@@ -2132,14 +2132,18 @@
     DB.authUnsub?.(); DB.authUnsub = null;
     const app = DB.app;
     Object.assign(DB, { status: 'off', err: '', user: null, app: null, db: null, auth: null, teams: [], matches: [], results: [] });
+    renderDb(); render();   // 先更新畫面，避免在關閉舊連線期間還能按登入
     if (app) try { await DB.appM.deleteApp(app); } catch {}
-    renderDb(); render();
   }
+  let connSeq = 0;
   async function dbConnect(cfg) {
+    const seq = ++connSeq;   // 連按多次時只保留最後一次
     await dbDisconnect();
+    if (seq !== connSeq) return;
     DB.status = 'connecting'; renderDb();
     try {
       const [appM, authM, fs] = await Promise.all(['app', 'auth', 'firestore'].map(m => import(fbUrl(m))));
+      if (seq !== connSeq) return;
       const app = appM.initializeApp(cfg, 'score-' + Date.now());
       let db;
       // 離線快取：場地斷網時仍可讀寫，恢復連線後自動上傳
@@ -2154,6 +2158,7 @@
         if (u && S.phase === 'matchEnd' && !S.resultSaved) saveResult();
       });
     } catch (e) {
+      if (seq !== connSeq) return;
       DB.status = 'error'; DB.err = e.message || String(e);
     }
     renderDb();
@@ -2281,7 +2286,8 @@
     badge.textContent = t('badge_' + st);
     badge.className = 'badge' + (st === 'user' ? ' ok' : st === 'off' ? '' : ' warn');
     $('dbStatus').textContent = t(st === 'error' && DB.user ? 'dbs_userErr' : 'dbs_' + st, { err: DB.err, email: DB.user?.email || '' });
-    $('dbLoginBox').hidden = !(DB.status === 'ready' && !DB.user);
+    $('dbLoginBox').hidden = !(DB.status === 'ready' && DB.auth && !DB.user);
+    $('dbConnect').disabled = DB.status === 'connecting';
     $('dbUserBox').hidden = !DB.user;
     $('dbUser').textContent = DB.user?.email || '';
     $('dbForget').disabled = DB.status === 'off' && !store.get(DB_KEY);
@@ -2928,13 +2934,14 @@
   $('dbLogin').onclick = async () => {
     const email = $('dbEmail').value.trim(), pass = $('dbPass').value;
     if (!email || !pass) return;
+    if (DB.status !== 'ready' || !DB.auth) { alert(t('notReady')); return; }
     $('dbLogin').disabled = true;
     try { await DB.authM.signInWithEmailAndPassword(DB.auth, email, pass); $('dbPass').value = ''; }
     catch (e) { alert(t('loginFail', { err: errText(e) })); }
     $('dbLogin').disabled = false;
   };
   $('dbPass').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('dbLogin').click(); } };
-  $('dbLogout').onclick = () => DB.authM.signOut(DB.auth);
+  $('dbLogout').onclick = () => { if (DB.auth) DB.authM.signOut(DB.auth); };
   $('dbExport').onclick = () => {
     const data = { app: 'drone-soccer-scoreboard', version: 1, exportedAt: new Date().toISOString(), teams: DB.teams, matches: DB.matches, results: DB.results };
     download(`${clean(t('backupFile'))}_${ymdOf(Date.now())}.json`, JSON.stringify(data, null, 1), 'application/json');
